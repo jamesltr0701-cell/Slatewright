@@ -12,7 +12,9 @@
 $production-orchestrator 核对第二镜获批的大堂、钥匙牌和实际挂图。缺图或者模型选错就告诉我，别提交。
 ```
 
-`v0.7.0` · Codex Skill · 源码可见
+`v0.7.1` · Codex Skill · 源码可见
+
+从选角到正式人物卡，统一交给 [Castwright](https://github.com/jamesltr0701-cell/Castwright)。勘景交给 [Scoutwright](https://github.com/jamesltr0701-cell/Scoutwright)，道具和机械交给 [Propwright](https://github.com/jamesltr0701-cell/Propwright)。三者均可独立使用。
 
 导演想把一个近景里的外套换回上一版，全景不动。声音部门已经拿到了剪辑。Slatewright 会核对近景实际用了哪条素材，找出这次服装修改影响的镜头，让其他工作继续。
 
@@ -72,7 +74,7 @@ python3 -B skill/production-orchestrator/scripts/preflight.py --strict < simulat
 
 [Skill 正文](skill/production-orchestrator/SKILL.md)和参考指南使用中文。四个 Python 3 工具只用标准库。[开拍核对](skill/production-orchestrator/references/preflight.md)可离线检查三份证据，尚未接管实际平台提交。[交接检查](skill/production-orchestrator/scripts/check_resume.py)可离线比对提供的证据。[素材归档](skill/production-orchestrator/scripts/file_media.py)默认预览，指定 `--apply` 才执行复制。
 
-[发布清单](release-manifest.json)列出 v0.7.0 快照中除清单自身外所有文件的 SHA-256。镜像使用虚构项目示例。制作文件和私人审阅记录留在各自项目中。
+[发布清单](release-manifest.json)列出 v0.7.1 快照中除清单自身外所有文件的 SHA-256。镜像使用虚构项目示例。制作文件和私人审阅记录留在各自项目中。
 
 ## 许可
 

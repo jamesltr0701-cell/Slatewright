@@ -2,7 +2,7 @@
 name: production-orchestrator
 description: Slatewright（原 Production Orchestrator）接续影视制作、核对项目进度与阻塞、按阶段调整导演参与方式、协调原片交付、独立首剪、导演亲剪后修订、只读制作看板、预算与关键引用核对、建组和协调剧本、资产、Prompt、审片及剪辑交接。也用于管理桌面与 LibTV 素材的目录、命名、版本、选用和入剪记录。讨论流程或开发本 Skill 时不建组、不改真实素材。
 metadata:
-  version: "0.7.0"
+  version: "0.7.1"
 ---
 
 # Slatewright
@@ -29,7 +29,7 @@ metadata:
 
 ## 岗位与入口
 
-Playwright 管故事。Castwright 管造型，Scoutwright 管勘景，Propwright 管道具与机械，三岗共用 wright-art。Character Board 管正式身份卡，Framewright v5 管镜头与模型编译，Cutwright 管实际审片、选段与剪辑。统筹管范围、版本、阻塞、预算、文件落点、去重和采用／入剪事实。按实际可用能力交接，缺专项时保留可接续的来源与具体缺口。私人资料按需只取制作习惯与明确决定，不能据偏好推定授权。
+Playwright 管故事。Castwright 统一管选角、造型、独立肖像、正式人物卡和验收。正式卡默认 Compact，明确要求时用 Classic。旧版 Character Board 两个调用名只作兼容，沿用 Castwright 的人物岗位，不另建制卡对话。Scoutwright 管勘景，Propwright 管道具与机械。三岗可独立使用。Framewright v5 管镜头与模型编译，Cutwright 管实际审片、选段与剪辑。统筹管范围、版本、阻塞、预算、文件落点、去重和采用／入剪事实。按实际可用能力交接，缺专项时保留可接续的来源与具体缺口。私人资料按需只取制作习惯与明确决定，不能据偏好推定授权。
 
 使用当前可用的对话工具发现与核对既有工作：先按作品／项目入口中已登记的 ID 查，再用 `list_threads` 找缺失项；需要确认职责或工作停点时，用 `read_thread` 阅读相关轮次。列表摘要只是检索线索，不是制作事实或已完成工作的证明。归档对话只读核对，不自行恢复、改名或归档。
 
