@@ -1,0 +1,4 @@
+interface:
+  display_name: "Slatewright"
+  short_description: "Coordinate film production, handoffs and preflight checks"
+  default_prompt: "Use $production-orchestrator to check where my film stands, resolve handoffs and continue within the approved scope."

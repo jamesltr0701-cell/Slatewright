@@ -1,0 +1,26 @@
+{
+  "name": "Slatewright",
+  "version": "0.7.0",
+  "skill": "skill/production-orchestrator",
+  "files_sha256": {
+    ".gitignore": "53f0c100a33a56ebada040287b3d0f5dbab21c6ec6b66209fec5515c508f1144",
+    "LICENSE": "37259f3ef80b3f6ad5734a5b88f33ecc0df038f8723882255f539be50334dda9",
+    "NOTICE": "547f7495271951c4b5d6e381055d596b4f5cbfdf134d02f9627eb4326ca2d576",
+    "README.md": "c19619e21e5d0b19574e68931a92399a4954e26cb85e57df55f61d6b015e157d",
+    "README.zh-CN.md": "63d50f6cd895cab16a3873cb542e8a384c6c59b90b297480f203165f3ba9fb6d",
+    "docs/assets/production-orchestrator-hero-banner.png": "96352ee2b1f46c918b335cced9deb4a3b0be3431711b8e781b0cd88283a2517c",
+    "docs/assets/production-orchestrator-hero-banner.svg": "1a81bfe5ec9ae5af9712f42b2da7ae636005fc87fe5acb171f937afc42be6deb",
+    "skill/production-orchestrator/SKILL.md": "54a2b392c5385b53f9735b20199fb55b083e83b936f6853e80be5fab5c7656d4",
+    "skill/production-orchestrator/agents/openai.yaml": "0927b03137301ee8c4ceb7b3cf5c7bf11509186e322a8d5c3ddd3853275da1ff",
+    "skill/production-orchestrator/references/dashboard.md": "45855ee5c4fc8b120cf0d9955fe18568870961c1cf3a451d11080943295547c3",
+    "skill/production-orchestrator/references/media-management.md": "df683fc36e48c3bcc597e84d14142a27eefd2dc59d5b131f1ee19e3f437187cb",
+    "skill/production-orchestrator/references/midjourney-asset-exploration.md": "76a8a1d59d1a9ad1c131ee550f43b1a8cc5f532ca3c2952ce4f6b42feb7970a0",
+    "skill/production-orchestrator/references/preflight.md": "173cf03879a2561adea0018f2b329b3926821d8886634982d551e1326bd335b3",
+    "skill/production-orchestrator/references/project-status.md": "4cc66c2f0442d9ee267356da1c32bdf6977a8607702ca6322dd717be67207c02",
+    "skill/production-orchestrator/references/startup-brief.md": "6929f620045a8847b6f36128f12135dea3541c13d401e5002117560347889c04",
+    "skill/production-orchestrator/scripts/check_resume.py": "2e5c4d03845e3c460982d22973bc7cb846cc21b6d696917519c482b3880fdf25",
+    "skill/production-orchestrator/scripts/dashboard.py": "1a0d6322a6a7475db09b123983f1002815ae695b6aa54505048188fdc96c898c",
+    "skill/production-orchestrator/scripts/file_media.py": "e0344f6190013e53e12cd072d6331874b784a1b630c59c51af5fd35a6cce5d79",
+    "skill/production-orchestrator/scripts/preflight.py": "38ce183dd4609aaad9d0288f97c9d436be7536befb6816fe7e7c2cf5ef2f47f5"
+  }
+}
