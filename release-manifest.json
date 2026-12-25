@@ -10,18 +10,18 @@
     "README.zh-CN.md": "e3148fbd822e109c9f556466fdf1c6dbb0e38bcdb9e5a2c7e83a152664a2b733",
     "docs/assets/production-orchestrator-hero-banner.png": "96352ee2b1f46c918b335cced9deb4a3b0be3431711b8e781b0cd88283a2517c",
     "docs/assets/production-orchestrator-hero-banner.svg": "1a81bfe5ec9ae5af9712f42b2da7ae636005fc87fe5acb171f937afc42be6deb",
-    "skill/production-orchestrator/SKILL.md": "03a5fcbb6b75713f2bd6a07f3055b404af86af71673dc7b6cdefa1fa15d4c910",
+    "skill/production-orchestrator/SKILL.md": "cdacac3fd504729f8b413f9c9da27c9f277ea06fbb890f3b1ad516cddd9c1798",
     "skill/production-orchestrator/agents/openai.yaml": "0927b03137301ee8c4ceb7b3cf5c7bf11509186e322a8d5c3ddd3853275da1ff",
     "skill/production-orchestrator/references/dashboard.md": "45855ee5c4fc8b120cf0d9955fe18568870961c1cf3a451d11080943295547c3",
     "skill/production-orchestrator/references/media-management.md": "df683fc36e48c3bcc597e84d14142a27eefd2dc59d5b131f1ee19e3f437187cb",
     "skill/production-orchestrator/references/midjourney-asset-exploration.md": "76a8a1d59d1a9ad1c131ee550f43b1a8cc5f532ca3c2952ce4f6b42feb7970a0",
-    "skill/production-orchestrator/references/preflight.md": "96f94924f38ec917f3d1f0eab90dba291f7292fe20c7822124be1f869593c6da",
+    "skill/production-orchestrator/references/preflight.md": "bc1ec24de2b691f6f4c3ab27f2a36ace6c85f3fd061cb8e968032c7e824ee513",
     "skill/production-orchestrator/references/project-status.md": "4cc66c2f0442d9ee267356da1c32bdf6977a8607702ca6322dd717be67207c02",
     "skill/production-orchestrator/references/startup-brief.md": "6929f620045a8847b6f36128f12135dea3541c13d401e5002117560347889c04",
     "skill/production-orchestrator/scripts/check_resume.py": "2e5c4d03845e3c460982d22973bc7cb846cc21b6d696917519c482b3880fdf25",
     "skill/production-orchestrator/scripts/dashboard.py": "1a0d6322a6a7475db09b123983f1002815ae695b6aa54505048188fdc96c898c",
     "skill/production-orchestrator/scripts/file_media.py": "e0344f6190013e53e12cd072d6331874b784a1b630c59c51af5fd35a6cce5d79",
     "skill/production-orchestrator/scripts/package_gate.py": "36a30153da1316f95fe51608d9deb03340ea7e2fd9df931392fe1c679ee3bbb6",
-    "skill/production-orchestrator/scripts/preflight.py": "780d9ed0e8006d9fe1b3d33b0ade4957e1efc20b8f2ca3f712b04e665c71e330"
+    "skill/production-orchestrator/scripts/preflight.py": "771d04502f50b2a7dfb54b7613715ccbbf146f7c48f033be8a83905c0c5c73c6"
   }
 }
