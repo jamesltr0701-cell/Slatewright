@@ -277,6 +277,9 @@ def unique(pairs):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] in (["register"], ["prepare"]):
+        from package_gate import intake
+        sys.exit(intake(sys.argv[1:]))
     if "--package" in sys.argv[1:]:
         from package_gate import main
         sys.exit(main())

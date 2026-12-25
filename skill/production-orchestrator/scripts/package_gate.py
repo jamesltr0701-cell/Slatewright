@@ -19,15 +19,27 @@ def digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def read(p):
-    return json.loads(p.read_bytes(), object_pairs_hook=unique)
+DEFAULT_VALIDATOR = (Path(__file__).resolve().parents[2] /
+                     "framewright/scripts/validate_framewright.py")
+
+
+def intake(argv):
+    """Use one implementation for intake, first-draft checking and revalidation."""
+    parser = argparse.ArgumentParser(add_help=False,allow_abbrev=False)
+    parser.add_argument("--validator",type=Path,default=DEFAULT_VALIDATOR)
+    args,rest = parser.parse_known_args(argv)
+    tool = args.validator.resolve().with_name("direction_intake.py")
+    if not tool.is_file() or not args.validator.is_file() or args.validator.name!="validate_framewright.py":
+        print(json.dumps(dict(status="HOLD",reason="framewright_intake_missing",can_submit=False)))
+        return 1
+    return subprocess.run([sys.executable,"-B",str(tool),*rest]).returncode
 
 
 def check_board(board, trace, root, plan, files):
     fields(board, "plan_sha256 direction_sha256 model storyboard shots assets superseded")
     require(board["plan_sha256"] == digest(files["plan.json"]), "plan_changed")
-    direction = files.get("direction.json")
-    require(board["direction_sha256"] == (digest(direction) if direction is not None else None),
+    direction = files["direction.json"]
+    require(board["direction_sha256"] == digest(direction),
             "direction_changed")
     require(isinstance(board["shots"],dict) and board["shots"]
             and set(board["shots"]) == set(trace["prompt_shots"]), "shot_coverage")
@@ -93,6 +105,9 @@ def compile_files(root, validator, plan):
     report = json.loads(result.stdout,object_pairs_hook=unique)
     require(result.returncode==0 and report["status"]=="COMPILE_MATCH" and report["can_submit"] is False,
             "compiler:" + ",".join(e["code"] for e in report.get("errors",[])[:6]))
+    require(report.get("direction_sha256") == digest((root/"direction.json").read_bytes())
+            and report.get("direction_scope") == plan["approved"]["payload"]["scope"],
+            "compiler_direction_unverified")
     return report["compiled"]
 
 
@@ -100,8 +115,7 @@ def package(root, pin, validator):
     root = root.resolve()
     names = ("board.json","plan.json","trace.json","prompt_video.txt","ledger.json","readback.json")
     def snapshot():
-        return {k:(root/k).read_bytes() for k in names + ("direction.json",)
-                if k != "direction.json" or (root/k).exists()}
+        return {k:(root/k).read_bytes() for k in names + ("direction.json",)}
     files = snapshot()
     require(pin == digest(files["board.json"]), "board_pin")
     board, plan, trace, ledger, observed = [
@@ -150,8 +164,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__,allow_abbrev=False)
     parser.add_argument("--package",type=Path,required=True)
     parser.add_argument("--pin",required=True)
-    parser.add_argument("--validator",type=Path,default=Path(__file__).resolve().parents[2] /
-                        "framewright/scripts/validate_framewright.py")
+    parser.add_argument("--validator",type=Path,default=DEFAULT_VALIDATOR)
     args = parser.parse_args()
     try:
         result = package(args.package,args.pin,args.validator)
