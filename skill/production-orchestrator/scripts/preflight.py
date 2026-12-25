@@ -83,12 +83,12 @@ def restore_image_slots(prompt, slots):
     return restored
 
 
-def audit_snapshot(data, issues):
+def audit_snapshot(data, issues, recorded=False):
     """Extra offline fixtures. No provider is trusted to certify a live request."""
     audit = data["audit"]
     fields(audit, "kind scope model storyboard scene history remaining forecast unit" +
            (" slots" if isinstance(audit, dict) and "slots" in audit else ""))
-    if audit["kind"] != "simulation":
+    if audit["kind"] != ("recorded" if recorded else "simulation"):
         issues.append("platform_readback_unavailable")
     control = data["control"]
     budget = data["budget"]
@@ -209,7 +209,7 @@ def audit_snapshot(data, issues):
         issues.append("stale_resume")
 
 
-def inspect(data):
+def inspect(data, *, recorded=False):
     extended = isinstance(data, dict) and "audit" in data
     fields(data, "approved compiled readback forbidden control budget" + (" audit" if extended else ""))
     issues = []
@@ -228,7 +228,7 @@ def inspect(data):
     if re.search(r"^(plan|approved|decision|compiler|compiled|copy|expected|live|real|计划|编译|复制|实况)(?:$|[ /:_-])",
                  records[2]["source"], re.I):
         issues.append("unverified_readback")
-    if extended and not re.fullmatch(r"(mock|simulation|fixture)(?:[/:_-].+)?", records[2]["source"], re.I):
+    if extended and not recorded and not re.fullmatch(r"(mock|simulation|fixture)(?:[/:_-].+)?", records[2]["source"], re.I):
         issues.append("simulation_source_required")
     labels(data["forbidden"])
     banned = set(data["forbidden"])
@@ -256,7 +256,7 @@ def inspect(data):
     reasons, _ = assess({"exploration": dict(budget, explore_ok=True)})
     issues += reasons
     if extended:
-        audit_snapshot(data, issues)
+        audit_snapshot(data, issues, recorded)
     return sorted(set(issues))
 
 
@@ -277,6 +277,9 @@ def unique(pairs):
 
 
 if __name__ == "__main__":
+    if "--package" in sys.argv[1:]:
+        from package_gate import main
+        sys.exit(main())
     try:
         if sys.argv[1:] not in ([], ["--strict"]):
             raise ValueError("invalid option")

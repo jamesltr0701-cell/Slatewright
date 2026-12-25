@@ -12,7 +12,9 @@
 $production-orchestrator Compare the approved lobby and key tag with the actual inputs for shot two. Report missing references or a model mismatch. Do not submit.
 ```
 
-`v0.7.1` · Codex Skill · Source available
+`v0.8.0` · Codex Skill · Source available
+
+The [package check](skill/production-orchestrator/references/preflight.md) verifies saved inputs, asset versions, compiler output and recorded settings. It cannot submit.
 
 [Castwright](https://github.com/jamesltr0701-cell/Castwright) handles casting through final character boards. [Scoutwright](https://github.com/jamesltr0701-cell/Scoutwright) checks the location and [Propwright](https://github.com/jamesltr0701-cell/Propwright) checks objects and mechanisms. Each works independently.
 
@@ -74,7 +76,7 @@ Copy the entire [skill/production-orchestrator](skill/production-orchestrator) f
 
 The [Skill instructions](skill/production-orchestrator/SKILL.md) and reference guides are in Chinese. Four Python 3 utilities use the standard library. [Preflight](skill/production-orchestrator/references/preflight.md) compares three snapshots offline. Live submission remains separate. The [handoff checker](skill/production-orchestrator/scripts/check_resume.py) compares supplied evidence offline. The [filing tool](skill/production-orchestrator/scripts/file_media.py) previews a copy unless you specify `--apply`.
 
-[Release manifest](release-manifest.json) lists the SHA-256 of every payload file in v0.7.1. The mirror uses fictional project examples. Keep working files and private review records in their own project.
+[Release manifest](release-manifest.json) lists the SHA-256 of every payload file in v0.8.0. The mirror uses fictional project examples. Keep working files and private review records in their own project.
 
 ## License
 

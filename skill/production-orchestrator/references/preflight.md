@@ -37,3 +37,20 @@
 - audit.scene 含 id、gu、demo（本场示范 GU）、result（场次/示范 GU/Take）、approval（导演确认实片出处）、baseline（blocking、eyeline、props、camera 四项）、reviewed（按基准复核后的本次 scope）。示范单元单次一条，首拍后四项可为 null。依赖单元需有同版本示范结果历史和四项基准。不能把提案当成确认。
 - audit.unit、forecast（含本次费用的项目预计总额）、remaining（其余未提交必需 scope 到费用的映射，合计等于 needed）。不得重复计入已发或本次。预计总额至少覆盖净实扣、在途、本次和剩余必需费用。超限即停，汇报已付、待结、预留、余量和差额。未知报价不用 0 填充。
 - audit.history 覆盖全片。submitted 把 control.prior 每个已发请求映射到 scope，同 Take 换请求号仍阻塞。unresolved 是未决问题数组，包括超时、计费不明和其他单元关键缺口。paused、resume_for、rechecked 平时为 null。恢复时依次给出暂停事件 ID、导演同意恢复的事件 ID 和重新核验的当前请求号，另带 control.director_resume 出处和 resuming 状态。不能删除历史伪装成 new。超时后 先查回任务、输入、输出和实际流水，未决清空后才可重核。
+
+## 视频交接文件检查
+
+Framewright 视频交接必须走文件检查。旧 stdin 和 --strict 仅作历史回放。统筹从现有记录生成以下材料，复用未变数据，不让导演重抄。用具备 PyYAML 的 Python 先检查依赖，再运行。安装版自动找同级 Framewright。开发时只从命令行传可信的 --validator 路径。
+
+```sh
+python3 -c "import yaml"
+python3 -B scripts/preflight.py --package TAKE_DIR --pin APPROVED_BOARD_SHA256
+```
+
+一个 Take 目录保留以下来源。JSON 使用 UTF-8，对文件原字节计算 SHA-256。批准记录单独保存 board.json 摘要。换稿或重新批准时重新核对差异，不能临时用待检文件自己给自己签字。
+
+- plan.json 沿用 Framewright 的 --slate-plan。prompt_video.txt 与 trace.json 直接交给真实 video-prompt --source-review 进程。镜号使用 trace.prompt_shots 的键。明确手持、停留或文字锁定时，写稿前单独保留 direction.json，按 Framewright 约定引用，缺失或换版都停止。
+- board.json 包含 plan_sha256、direction_sha256（确无要求才用 null）、model、storyboard（同上文 audit）、shots、assets、superseded。独立从批准分镜取得逐镜需求。例如 `"shots":{"01":{"cast":["01.actor"],"place":["01.room"],"props":[]}}`。每类必须显式出现，空数组表示确无该类要求。每个用途使用独立角色名，文字限定也列入，禁用项除外。图片角色逐一提供 `"assets":{"01.room":{"path":"room.png","sha256":"…"}}`，路径相对本目录或使用本机绝对路径。superseded 列出已废弃的角色、节点、内容 ID 或文件摘要。当前选图变更要更新批准记录，撤回旧 pin。检查前先确认使用的是最新记录。
+- ledger.json 使用上文 control、budget 和 audit 内的 remaining、forecast、unit、scene、history，加 retry。首次为 null。同版本同场同 GU 再拍，必须列 reviewed（该组全部已发 scope）、missing（缺的动作或事实）、edit_alternative（现有镜头和声音为何不能解决）、change（本次改变）、decision（决策依据）。完整核对前不发新任务。
+- readback.json 保留独立采集的待发记录，使用上文 readback 的字段，去掉 mapping 与 payload.prompt_sha256，后者由程序计算。source 为 capture/加采集记录 ID，另加 captured、expires 两个 Unix 秒整数，必要时加 slots。不能证明报价有效期或拿不到待发对象就 HOLD。采集层需自行核实真实来源、模型版本和节点对应文件，不可把计划改名充当采集结果。
+- 成功只返回 FILE_MATCH、请求和证据摘要等短字段。工具不鉴别人工伪造、并发修改或平台实况，不保存跨进程锁。提交前须在授权范围内复核当前对象及未决事项，任何变化都重新跑。所有结果均为 can_submit=false。缺文件、过期、编译失败、漏图、依赖异常或超支返回非零，按全片暂停规则处理。
