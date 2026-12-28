@@ -136,7 +136,8 @@ def state(root,d,apply=False):
 def commands():
     from generation_tracker import reconcile
     from media_manager import batch
-    return dict(resume=resume,state=state,changes=changes,tasks=reconcile,media=batch)
+    from coordination import packages, handoff, usage, board
+    return dict(packages=packages,handoff=handoff,usage=usage,board=board,resume=resume,state=state,changes=changes,tasks=reconcile,media=batch)
 
 
 def main():

@@ -2,7 +2,7 @@
 name: production-orchestrator
 description: Slatewright（原 Production Orchestrator）接续影视制作、核对项目进度与阻塞、按阶段调整导演参与方式、协调原片交付、独立首剪、导演亲剪后修订、正式收官、归档恢复验收与桌面清理、只读制作看板、预算与关键引用核对、建组和协调剧本、资产、Prompt、审片及剪辑交接。也用于管理桌面与 LibTV 素材的目录、命名、版本、选用和入剪记录。讨论流程或开发本 Skill 时不建组、不改真实素材。
 metadata:
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # Slatewright
@@ -19,6 +19,10 @@ metadata:
 - 导演反馈由接令岗位原文登记，不让导演转述或提供内部编号。遵守[开拍核对](references/preflight.md)，项目 register，局部 note，首稿、修订和重试前 prepare。不得从成稿反推导演要求。每场示范 GU 确认后再扩大。Framewright 交接与重试都用 [preflight.py](scripts/preflight.py) 的 --package 核对真实文件。批准、编译与独立平台实况分开核实。离线相符不能放行。关键证据缺失、错模型、漏图或费用不明时停全片新增付费，保留原任务，查清后由导演确认恢复并重核，继续无关的已授权免费工作。
 - 取片、建目录、版本替换和交还剪辑前读[素材管理](references/media-management.md)。核实个人或团队范围和实际输出身份。优先保留已交剪辑的路径。生成、保存、选用、入剪分别记录。按需生成[只读看板](references/dashboard.md)，导演先看原片，独立审看意见另存。
 - 只有导演明确确认正式收官才按[收官与复剪](references/closeout.md)运行 [closeout_auto.py](scripts/closeout_auto.py)。实际恢复和声画验收后才按权限清理。未核实保留原工程和桌面，绝不清空废纸篓。单项导出、粗剪认可和进度查询均不触发。
+
+## 跨岗位核实
+
+按[跨岗位检查](references/daily.md#跨岗位检查)用 packages 批量核验实际文件，handoff 核实就绪和接收，usage 对照 Cutwright 快照，board 从同一批证据生成新看板。出现差异，先按专项规定处理。正式发送或付费前仍要重查最新实况。
 
 ## 授权和记录
 

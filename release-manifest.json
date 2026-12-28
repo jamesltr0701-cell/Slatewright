@@ -1,20 +1,20 @@
 {
   "name": "Slatewright",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "skill": "skill/production-orchestrator",
   "files_sha256": {
     ".gitignore": "53f0c100a33a56ebada040287b3d0f5dbab21c6ec6b66209fec5515c508f1144",
     "LICENSE": "37259f3ef80b3f6ad5734a5b88f33ecc0df038f8723882255f539be50334dda9",
     "NOTICE": "547f7495271951c4b5d6e381055d596b4f5cbfdf134d02f9627eb4326ca2d576",
-    "README.md": "c7bd7d53d42e77491d9a2fbb45230e7cbeff5f53e7bb6d8d6126dbab997e6334",
-    "README.zh-CN.md": "664201a46eeacd566181155ecd50d753db1264c093ebef5bb04f84a2abd8b109",
+    "README.md": "b77b5bb1b3513bd7afe02282ce9f40d4a69db50ca97793f7998a980fbd033c6f",
+    "README.zh-CN.md": "b72b152b525e1ffc58095ea6dd5b137c71c115d5e442966c927647dfbc2ae43f",
     "docs/assets/production-orchestrator-hero-banner.png": "96352ee2b1f46c918b335cced9deb4a3b0be3431711b8e781b0cd88283a2517c",
     "docs/assets/production-orchestrator-hero-banner.svg": "1a81bfe5ec9ae5af9712f42b2da7ae636005fc87fe5acb171f937afc42be6deb",
-    "skill/production-orchestrator/SKILL.md": "6b6f69689e01afdf5538347927a53718e898bfcba182caae5958fb3c90c41e7d",
+    "skill/production-orchestrator/SKILL.md": "57c91d05ac41f5538bd3e378c4b83c7acaf622177f4ea7084ceb2aab418bf641",
     "skill/production-orchestrator/agents/openai.yaml": "0927b03137301ee8c4ceb7b3cf5c7bf11509186e322a8d5c3ddd3853275da1ff",
     "skill/production-orchestrator/references/closeout.md": "970377e856395d4e5b17c089810a9e3a9e9d066f31b45b4c3ec415871f2e4c22",
     "skill/production-orchestrator/references/coordination.md": "503c107fb5189d204f1910723040ce8cde36f4783e4bc19712c8ce95836d8342",
-    "skill/production-orchestrator/references/daily.md": "f8e10253a29483059d540b20f0ecde70cbdf7f4d26b3e3d4124e43eb1dc78009",
+    "skill/production-orchestrator/references/daily.md": "641c611cf3d2d5299cedf5501b9f93943fc140e60c5c8fde17a2a4ebb3e4ead7",
     "skill/production-orchestrator/references/dashboard.md": "902c89eb9f872ae307e59ed690b1541b4a1796d88edb52578c1e623ca156e127",
     "skill/production-orchestrator/references/media-management.md": "f68bb780514053df6639e8e1b083a6a8c8f3041e92af1b23421574b7234eac52",
     "skill/production-orchestrator/references/midjourney-asset-exploration.md": "76a8a1d59d1a9ad1c131ee550f43b1a8cc5f532ca3c2952ce4f6b42feb7970a0",
@@ -26,6 +26,7 @@
     "skill/production-orchestrator/scripts/closeout_auto.py": "608ba5a5467defc6a100f667042d7ebdc3132ea04e72bb86cdb3aa3f71db8c95",
     "skill/production-orchestrator/scripts/closeout_media.py": "7eecd679ef857669db3eacb477a74dff9494f71516f304ce83cdf8f83c532bce",
     "skill/production-orchestrator/scripts/closeout_memory.py": "85715c1df60b187bcbc0fc8b7b4261add04e598513d3283e03e0ef29585dcbff",
+    "skill/production-orchestrator/scripts/coordination.py": "44226a3105f9dbf595e48197843d8e569f08d8c3ed43fd67001f74722e77f919",
     "skill/production-orchestrator/scripts/dashboard.py": "2d48a46bd3c6da675b8851b4459ec9820ed2143518b6e8998227c3f0ee89dcb5",
     "skill/production-orchestrator/scripts/file_media.py": "e0344f6190013e53e12cd072d6331874b784a1b630c59c51af5fd35a6cce5d79",
     "skill/production-orchestrator/scripts/generation_tracker.py": "6469653d8666a6f81e19b9b51887ae35c8d509955b5410e36e8ffde3eecc74c5",
@@ -33,6 +34,6 @@
     "skill/production-orchestrator/scripts/package_gate.py": "36a30153da1316f95fe51608d9deb03340ea7e2fd9df931392fe1c679ee3bbb6",
     "skill/production-orchestrator/scripts/preflight.py": "771d04502f50b2a7dfb54b7613715ccbbf146f7c48f033be8a83905c0c5c73c6",
     "skill/production-orchestrator/scripts/prompt_brief.py": "54467fe93e51e34a7367359c417ef00dbb2f9c35f24b11d37e3b2813d33c0f3a",
-    "skill/production-orchestrator/scripts/slate.py": "62798f52611f3fd96d7d7644c952ef030533c710e3bf343c8dd530d67ecab2a0"
+    "skill/production-orchestrator/scripts/slate.py": "7e621bad57de5b9c3ff553fbb740451194c4afa0ecf77607c33db2c3d391338e"
   }
 }

@@ -15,3 +15,10 @@
 任务按 request 唯一，含 gu、task_id、unit、status（pending、completed、failed 或 unknown）、charged、refunded、cost_source。在途另有 reserved 指尚未扣的占用。完成任务提供 node、真实 task_status 回读（task_id 与 artifacts 中的 node_key、resource_id）、files 按资源 ID 给 path 和 sha256。budget 给 unit、limit、confirmed 及 remaining（未提交必要任务请求号到金额，不能与在途重叠）。所有金额为同单位非负整数，未知填 null。按已扣、已退、在途和剩余必要预留算余量。来源矛盾先停，不重抽，不替代平台实况。
 
 媒体按原序号落到 gen 和 1080 gen，保留已有前导零。复用同落点同内容，标出相同字节，不抹去不同任务的身份。FFmpeg 解码与 ffprobe 核对帧率、帧数、时长、比例和音轨，高清还要另核实际同源及首尾画面。存在批内冲突不开始复制。中途失败保留已成功项，查文件后用同一分配重跑。目录锁仅约束本命令，外部写入方仍须协调。其他格式、云端入库按[素材管理](media-management.md)操作。
+
+## 跨岗位检查
+
+- **packages** 读取 packages 数组。每项含 scope（作品/版本/场/GU/Take）、path（实际目录）、pin（批准时的 board.json SHA-256）。逐项调用现有文件关卡，使用本机安装的 Framewright 验证器。批末复查素材和输入是否变化、回读是否过期、请求是否重复。任何异常按开拍规则暂停新增付费。结果无法认证输入来源、实况或跨请求的实时余额。
+- **handoff** 复用 changes 数据及 holds。只给本次使用范围的资产和 GU。handoff 对象含 scope（以 project 加斜线起始）、target、delivery、next、stop、required（来自独立必需资产清单的完整 ID 数组）、script（path、version、sha256）。--report 明细包含本次 pin。统筹按实际确认记录填 confirmation 的 pin、source 和 changes（adopted 或 none）。资产、稿件或停点变化重新核对。sent 留真实请求标识，有发送未回先查。receipt 为 pin、target、scope，三者均须与实际接收一致。仅在 HANDOFF_READY 提供短交接稿，正式 Prompt 交接仍需按岗位说明补齐并检查。RECEIVED 只表明接收，不授权开工。
+- **usage** 复用 Cutwright 采集。takes 每项含 id、gu、resource、path、sha256、selected（未知留空，有布尔值时提供 decision），可指定 resolution。edit 给 project、project_id、base_id、snapshot 及其独立确认的 snapshot_sha256（按 closeout.sha 的规范 JSON），bindings 按媒体池 ID 给实查的 take、signature、path（真实绝对路径）、proxy（确认无代理才填 false）。从真实快照传递源区间和时间线区间，按轨和片段开关分别记 used 与 disabled。轨上出现不证明可见、可听或已导出。无法唯一匹配的时间线条目逐项复查。
+- **board** 复用 state 的 assets、gus、任务及可选 takes、edit。board 指向本片目录下一个未占用的 HTML 文件。可加 next_decision 和 as_of。自动展示本地原片、已核对的入剪区间数量、资产、费用与待核项。只在已有本地报告生成授权下调用，核对完重新生成新文件。页面含私有路径，只供本机浏览。

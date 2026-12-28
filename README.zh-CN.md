@@ -12,9 +12,9 @@
 $production-orchestrator 核对第二镜获批的大堂、钥匙牌和实际挂图。缺图或者模型选错就告诉我，别提交。
 ```
 
-[日常制作](skill/production-orchestrator/references/daily.md) 从已有记录接续，追踪变更影响，汇总任务与费用，批量核对原片。
+[日常制作](skill/production-orchestrator/references/daily.md) 从已有记录接续，追踪变更影响，汇总任务与费用，批量核对原片。批量检查开拍文件，核实交接回执和实际入剪，生成本地看板。
 
-`v1.2.0` · Codex Skill · 源码可见
+`v1.3.0` · Codex Skill · 源码可见
 
 统筹先登记导演原话，每个视频初稿自动继承项目摄影要求。[文件核对](skill/production-orchestrator/references/preflight.md)联查批准分镜、素材版本、实际编译、待发记录和重试依据。工具不提交任务。
 
@@ -86,7 +86,7 @@ macOS 流程先预览清单，执行前再查卷标识、文件哈希和工程�
 
 [Skill 正文](skill/production-orchestrator/SKILL.md)和参考指南使用中文。离线检查使用 Python 3。工程实操依赖本机 Resolve 脚本连接与 Cutwright。[开拍核对](skill/production-orchestrator/references/preflight.md)可离线检查三份证据，尚未接管实际平台提交。[交接检查](skill/production-orchestrator/scripts/check_resume.py)可离线比对提供的证据。[素材归档](skill/production-orchestrator/scripts/file_media.py)默认预览，指定 `--apply` 才执行复制。
 
-[发布清单](release-manifest.json)列出 v1.2.0 快照中除清单自身外所有文件的 SHA-256。镜像使用虚构项目示例。制作文件和私人审阅记录留在各自项目中。
+[发布清单](release-manifest.json)列出 v1.3.0 快照中除清单自身外所有文件的 SHA-256。镜像使用虚构项目示例。制作文件和私人审阅记录留在各自项目中。
 
 ## 许可
 
