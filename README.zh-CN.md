@@ -12,7 +12,7 @@
 $production-orchestrator 核对第二镜获批的大堂、钥匙牌和实际挂图。缺图或者模型选错就告诉我，别提交。
 ```
 
-`v1.0.0` · Codex Skill · 源码可见
+`v1.1.0` · Codex Skill · 源码可见
 
 统筹先登记导演原话，每个视频初稿自动继承项目摄影要求。[文件核对](skill/production-orchestrator/references/preflight.md)联查批准分镜、素材版本、实际编译、待发记录和重试依据。工具不提交任务。
 
@@ -74,6 +74,8 @@ python3 -B skill/production-orchestrator/scripts/preflight.py --strict < simulat
 
 导演确认[正式收官](skill/production-orchestrator/references/closeout.md)后，锁定亲调版与交付要求，保留已确认的混音决定。先从归档盘用临时名导入重连工程，逐条对照时间线、素材池和实际声画。单次导出不会触发清理。
 
+[Python 收官流程](skill/production-orchestrator/scripts/closeout_auto.py)在本地保存文件清单、字幕检查、逐帧差异和声音测量结果，只返回摘要，另附只读看板。媒体核对依赖 FFmpeg 和 ffprobe。操作 Resolve 和同步私人文字分别核实授权。
+
 macOS 流程先预览清单，执行前再查卷标识、文件哈希和工程身份。只从本地工程管理器移除已验证的条目，最后将本片专用桌面目录移入废纸篓，不清空。看板显示恢复和清理进度。外发与投稿另行授权。
 
 ## 安装与核对
@@ -82,7 +84,7 @@ macOS 流程先预览清单，执行前再查卷标识、文件哈希和工程�
 
 [Skill 正文](skill/production-orchestrator/SKILL.md)和参考指南使用中文。离线检查使用 Python 3。工程实操依赖本机 Resolve 脚本连接与 Cutwright。[开拍核对](skill/production-orchestrator/references/preflight.md)可离线检查三份证据，尚未接管实际平台提交。[交接检查](skill/production-orchestrator/scripts/check_resume.py)可离线比对提供的证据。[素材归档](skill/production-orchestrator/scripts/file_media.py)默认预览，指定 `--apply` 才执行复制。
 
-[发布清单](release-manifest.json)列出 v1.0.0 快照中除清单自身外所有文件的 SHA-256。镜像使用虚构项目示例。制作文件和私人审阅记录留在各自项目中。
+[发布清单](release-manifest.json)列出 v1.1.0 快照中除清单自身外所有文件的 SHA-256。镜像使用虚构项目示例。制作文件和私人审阅记录留在各自项目中。
 
 ## 许可
 

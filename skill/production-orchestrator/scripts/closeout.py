@@ -12,6 +12,9 @@ import sys
 import unicodedata
 
 from file_media import digest
+from contextvars import ContextVar
+
+READ_CACHE = ContextVar("closeout_checksums", default=None)
 
 ROLES = ("validation", "copy", "original")
 BUCKETS = {"finish", "Production", "Documents"}
@@ -61,10 +64,17 @@ def checksum(p):
     require(not p.is_symlink() and p.is_file() and p.resolve() == p, f"unsafe or missing: {p}")
     start = p.stat()
     require(start.st_nlink == 1, f"shared inode: {p}")
+    cache = READ_CACHE.get()
+    key = (p,start.st_dev,start.st_ino,start.st_size,start.st_mtime_ns,start.st_ctime_ns)
+    if cache is not None and key in cache:
+        return cache[key]
     value = digest(p)
     end = p.stat()
     require((start.st_dev, start.st_ino, start.st_size, start.st_mtime_ns) ==
             (end.st_dev, end.st_ino, end.st_size, end.st_mtime_ns), f"changed during read: {p}")
+    require(end.st_ctime_ns == start.st_ctime_ns, f"changed during read: {p}")
+    if cache is not None:
+        cache[key] = value
     return value
 
 
