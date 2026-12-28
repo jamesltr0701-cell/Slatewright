@@ -1,0 +1,87 @@
+"""Reconcile recorded task facts without polling, generating or paying."""
+from collections import Counter
+from slate import checksum, index, label, local, natural, require
+
+
+def reconcile(root,d,apply=False):
+    tasks=index(d["tasks"],"request")
+    budget=d["budget"]
+    unit=budget["unit"]
+    require(label(unit),"missing cost unit")
+    limit=natural(budget["limit"])
+    charged=refunded=pending=0
+    errors=[]
+    ids=set()
+    outputs=set()
+    records={}
+    counts=Counter()
+    for request,row in tasks.items():
+        require(row["unit"]==unit and label(row["gu"]),"mixed units or unknown GU")
+        status=row["status"]
+        require(status in ("pending","completed","failed","unknown"),"unknown state")
+        counts[status]+=1
+        reasons=[]
+        task=row.get("task_id")
+        if task:
+            require(label(task) and task not in ids,"duplicate task")
+            ids.add(task)
+        if not task or status=="unknown":
+            reasons.append("unresolved_request")
+        if status=="pending" and row.get("reserved") is not None:
+            pending+=natural(row["reserved"])
+        elif status=="pending" or row.get("reserved") not in (None,0):
+            reasons.append("unverified_reservation")
+        net=None
+        if row.get("charged") is None or row.get("refunded") is None or not label(row.get("cost_source")):
+            reasons.append("unverified_cost")
+        else:
+            debit,credit=natural(row["charged"]),natural(row["refunded"])
+            require(debit>=credit,"refund exceeds charge")
+            charged+=debit
+            refunded+=credit
+            net=debit-credit
+        delivered=[]
+        if status=="completed":
+            data=row.get("task_status",{})
+            artifacts=data.get("artifacts",[])
+            node=row.get("node")
+            if not (task and task==data.get("task_id") and label(node) and artifacts):
+                reasons.append("missing_task_evidence")
+            else:
+                for output in artifacts:
+                    resource=output.get("resource_id")
+                    if output.get("node_key")!=node or not label(resource):
+                        reasons.append("wrong_binding")
+                        continue
+                    require((node,resource) not in outputs,"duplicate resource")
+                    outputs.add((node,resource))
+                    file=row.get("files",{}).get(resource)
+                    if not file:
+                        reasons.append("download_missing")
+                        continue
+                    try:
+                        p=local(root,file["path"])
+                        if checksum(p)==file["sha256"] and p.stat().st_size:
+                            delivered.append(resource)
+                        else:
+                            reasons.append("file_changed")
+                    except (KeyError,ValueError,OSError):
+                        reasons.append("file_unverified")
+        if status=="failed":
+            reasons.append("failed_check_before_retry")
+        if reasons:
+            errors.append(dict(request=request,gu=row["gu"],reasons=sorted(set(reasons))))
+        records[request]=dict(gu=row["gu"],task=task,status=status,net=net,delivered=delivered)
+    remaining=budget["remaining"]
+    require(isinstance(remaining,dict) and all(map(label,remaining)) and not (set(tasks)&set(remaining)),
+            "remaining work overlaps requests")
+    needed=sum(natural(n) for n in remaining.values())
+    uncertain=budget.get("confirmed") is not True or any(
+        set(e["reasons"]) & {"unresolved_request","unverified_reservation","unverified_cost","missing_task_evidence","wrong_binding"}
+        for e in errors)
+    margin=None if uncertain else limit-charged+refunded-pending-needed
+    if margin is None or margin<0:
+        errors.append(dict(budget="unknown" if uncertain else "protect_required_work"))
+    return dict(unit=unit,limit=limit,known_charged=charged,known_refunded=refunded,
+                pending=pending,needed=needed,margin=margin,counts=dict(counts),
+                delivered=sum(len(r["delivered"]) for r in records.values())),errors,records
