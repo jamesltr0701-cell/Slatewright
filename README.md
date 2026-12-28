@@ -12,7 +12,7 @@
 $production-orchestrator Compare the approved lobby and key tag with the actual inputs for shot two. Report missing references or a model mismatch. Do not submit.
 ```
 
-`v0.9.0` · Codex Skill · Source available
+`v1.0.0` · Codex Skill · Source available
 
 Register the director’s words once per project version. Each video draft inherits the checked camera requirements. The [package check](skill/production-orchestrator/references/preflight.md) verifies saved inputs, asset versions, compiler output and recorded settings. It cannot submit.
 
@@ -70,13 +70,19 @@ python3 -B skill/production-orchestrator/scripts/preflight.py --strict < simulat
 
 Historical task lookup cannot verify a pending submission. Strict replay accepts simulations only. No result authorizes spending or enforces a platform block.
 
+## Close a film
+
+After the director confirms formal [closeout](skill/production-orchestrator/references/closeout.md), pin the final timeline, approved deliveries and mix decisions. Reopen the archived project under a temporary name and compare all timelines, the media pool and actual playback before cleanup. A single export never starts cleanup.
+
+The macOS workflow previews individual candidates, checks the archive volume and file hashes again, then removes only verified local Project Manager entries and moves the dedicated desktop folder to Trash last. It never empties Trash or publishes a film. Review evidence and missing dependencies stay visible on the local dashboard.
+
 ## Install and verify
 
 Copy the entire [skill/production-orchestrator](skill/production-orchestrator) folder into `$CODEX_HOME/skills/` (usually `~/.codex/skills/`). Keep the reference files and scripts together. If a copy already exists, compare it before replacing anything. Open a new chat and invoke `$production-orchestrator`.
 
-The [Skill instructions](skill/production-orchestrator/SKILL.md) and reference guides are in Chinese. Four Python 3 utilities use the standard library. [Preflight](skill/production-orchestrator/references/preflight.md) compares three snapshots offline. Live submission remains separate. The [handoff checker](skill/production-orchestrator/scripts/check_resume.py) compares supplied evidence offline. The [filing tool](skill/production-orchestrator/scripts/file_media.py) previews a copy unless you specify `--apply`.
+The [Skill instructions](skill/production-orchestrator/SKILL.md) and reference guides are in Chinese. Offline checks use Python 3. Resolve operations need the local scripting connection and Cutwright. [Preflight](skill/production-orchestrator/references/preflight.md) compares three snapshots offline. Live submission remains separate. The [handoff checker](skill/production-orchestrator/scripts/check_resume.py) compares supplied evidence offline. The [filing tool](skill/production-orchestrator/scripts/file_media.py) previews a copy unless you specify `--apply`.
 
-[Release manifest](release-manifest.json) lists the SHA-256 of every payload file in v0.9.0. The mirror uses fictional project examples. Keep working files and private review records in their own project.
+[Release manifest](release-manifest.json) lists the SHA-256 of every payload file in v1.0.0. The mirror uses fictional project examples. Keep working files and private review records in their own project.
 
 ## License
 

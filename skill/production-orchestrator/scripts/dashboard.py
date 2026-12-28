@@ -157,6 +157,15 @@ def render(data, base):
     decisions = field("阻塞原因","已核对，无阻塞" if blocks == [] else shown(blocks))
     decisions += field("下一项导演决定",shown(data.get("next_decision")))
     project = shown(data["project"])
+    closeout = ""
+    if "closeout" in data:
+        row = data["closeout"]
+        if not isinstance(row, dict):
+            raise ValueError("expected closeout snapshot")
+        parts = [field(label,shown(row.get(key))) for key,label in (
+            ("status","收官进度"),("restore","恢复验收"),("recovery","复剪入口"),
+            ("pending","未解决事项"),("cleanup","清理回读"),("memory","私人记录同步"))]
+        closeout = '<section id="closeout"><h2>正式收官</h2><dl class="facts">' + "".join(parts) + "</dl></section>"
     return f"""<!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src file:; media-src file:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -168,6 +177,7 @@ def render(data, base):
 <div class="line rule"><p>当前场次　{shown(data.get('scene'))}</p><p>进度　{shown(data.get('progress'))}</p></div>
 <dl class="cash">{cash}</dl><small>预估与预留不计入实付 · 未连接平台流水</small>
 <dl class="panel">{decisions}</dl></section>
+{closeout}
 <section id="assets"><h2>资产　<small>{len(assets):02} / ASSETS</small></h2>
 <div class="grid">{''.join(gallery) or UNKNOWN}</div></section>
 <section id="units"><h2>逐 GU 制作　<small>{len(gus):02} / TAKES</small></h2>
