@@ -16,6 +16,7 @@ def probe(path):
         "-show_streams","-show_format","-of","json",path],stdout=subprocess.PIPE).stdout)
     video,=[s for s in data["streams"] if s["codec_type"]=="video"]
     require("mp4" in data["format"]["format_name"].split(",") and
+            data["format"].get("tags",{}).get("major_brand","").strip() not in ("qt","") and
             int(video["nb_read_frames"])>0 and Fraction(video["avg_frame_rate"])>0,"invalid video")
     run("ffmpeg",["-xerror","-protocol_whitelist","file","-i",path,"-map","0:v:0",
                   "-map","0:a?","-f","null","-"],stdout=subprocess.DEVNULL)
@@ -48,6 +49,15 @@ def file_batch(root,d,rows,apply):
     proposed={}
     errors=[]
     seen={}
+    prior=d.get("prior",{})
+    reserved={}
+    for key,row in prior.items():
+        path=row["path"]
+        require(label(key) and path not in reserved,"ambiguous prior assignments")
+        local(root,path)
+        reserved[path]=key
+        if row.get("sha256"):
+            seen[row["sha256"]]=key
     for key,row in rows.items():
         gu=row["gu"]
         require(re.fullmatch(r"(?:GU)?[0-9]+[A-Z]?",gu) and natural(row["order"])>0,"GU or ordinal")
@@ -56,9 +66,18 @@ def file_batch(root,d,rows,apply):
         name=gu.removeprefix("GU")+"-"+letters(row["order"])+".mp4"
         dest=level+"/"+name
         require(dest not in allocated,"duplicate generation slot")
+        require(reserved.get(dest,key)==key,"take already assigned")
+        if key in prior:
+            require(prior[key]["path"]==dest and prior[key].get("sha256",row["sha256"])==row["sha256"],
+                    "output already assigned elsewhere or changed")
         allocated[dest]=key
         local(root,dest)
         proposed[key]=dict(path=dest,gu=gu,order=row["order"])
+    for level in ("gen","1080 gen"):
+        folder=local(root,level)
+        if folder.is_dir():
+            existing={str(p.relative_to(root)) for p in folder.iterdir() if p.suffix.lower()==".mp4"}
+            require(existing<=set(reserved)|set(allocated),"supply existing output assignments")
     for key,row in rows.items():
         line=proposed[key]
         try:
@@ -71,7 +90,7 @@ def file_batch(root,d,rows,apply):
                 base=proposed[row["original"]]
                 require(base["path"]=="gen/"+line["path"].split("/",1)[1],"wrong counterpart")
                 require(min(info["width"],info["height"])==1080,"not 1080")
-            if row["sha256"] in seen:
+            if row["sha256"] in seen and seen[row["sha256"]]!=key:
                 line["duplicate_content"]=seen[row["sha256"]]
             seen[row["sha256"]]=key
             line["status"]=file_media(path,root,local(root,line["path"]).relative_to(root),False)["status"]
@@ -95,5 +114,7 @@ def file_batch(root,d,rows,apply):
             result=file_media(src,root,dest.relative_to(root),True)
             require(result["sha256"]==checksum(dest)==line["sha256"],"filing mismatch")
             line["status"]=result["status"]
+    for key,row in prior.items():
+        proposed.setdefault(key,row)
     return dict(outputs=len(rows),applied=apply and not errors,
                 duplicates=sum("duplicate_content" in x for x in proposed.values())),errors,proposed

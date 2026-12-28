@@ -17,6 +17,7 @@ def reconcile(root,d,apply=False):
     counts=Counter()
     for request,row in tasks.items():
         require(row["unit"]==unit and label(row["gu"]),"mixed units or unknown GU")
+        require(row.get("project",d["project"])==d["project"],"wrong task project")
         status=row["status"]
         require(status in ("pending","completed","failed","unknown"),"unknown state")
         counts[status]+=1
@@ -44,6 +45,16 @@ def reconcile(root,d,apply=False):
         if status=="completed":
             data=row.get("task_status",{})
             artifacts=data.get("artifacts",[])
+            if "read_node" in row:
+                node=row["read_node"]["node"]["data"]
+                resources=node["resourceIds"]
+                if (node["taskInfo"]["taskId"]!=task or not isinstance(resources,list) or
+                        not resources or sorted(resources)!=sorted(a["resource_id"] for a in artifacts)):
+                    reasons.append("wrong_binding")
+            if row.get("expected_outputs") is not None and natural(row["expected_outputs"])!=len(artifacts):
+                reasons.append("output_count")
+            if "status" in data and str(data["status"]).casefold() not in ("completed","success","succeeded"):
+                reasons.append("unresolved_request")
             node=row.get("node")
             if not (task and task==data.get("task_id") and label(node) and artifacts):
                 reasons.append("missing_task_evidence")
@@ -77,7 +88,7 @@ def reconcile(root,d,apply=False):
             "remaining work overlaps requests")
     needed=sum(natural(n) for n in remaining.values())
     uncertain=budget.get("confirmed") is not True or any(
-        set(e["reasons"]) & {"unresolved_request","unverified_reservation","unverified_cost","missing_task_evidence","wrong_binding"}
+        set(e["reasons"]) & {"unresolved_request","unverified_reservation","unverified_cost","missing_task_evidence","wrong_binding","output_count"}
         for e in errors)
     margin=None if uncertain else limit-charged+refunded-pending-needed
     if margin is None or margin<0:

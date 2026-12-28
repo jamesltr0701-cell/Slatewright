@@ -15,6 +15,7 @@ def packages(root,d,apply=False):
     validator=Path.home()/".codex/skills/framewright/scripts/validate_framewright.py"
     requests=set()
     expires=[]
+    budgets=[]
     snapshots={}
     for scope,item in entries.items():
         try:
@@ -27,9 +28,11 @@ def packages(root,d,apply=False):
             plan=load(target/"plan.json")
             require(plan["approved"]["payload"]["scope"]==scope,"incorrect package scope")
             readback=load(target/"readback.json")
+            ledger=load(target/"ledger.json")
             result=package_gate.package(target,item["pin"],validator)
             require(result["request"] not in requests,"duplicate request")
             requests.add(result["request"])
+            budgets.append((scope,ledger))
             expires.append((scope,readback["expires"]))
             require(load(target/"plan.json")==plan and load(target/"readback.json")==readback,"package changed")
             results[scope]=result
@@ -42,7 +45,25 @@ def packages(root,d,apply=False):
         if time.time()>=expiry:
             results[scope].update(status="HOLD",reasons=["expired during batch"])
     issues=[dict(scope=k,reasons=v["reasons"]) for k,v in results.items() if v["status"]!="FILE_MATCH"]
-    return dict(packages=len(entries),file_match=len(entries)-len(issues),paid_hold=bool(issues)),issues,results
+    matched=len(entries)-len(issues)
+    if len(budgets)>1:
+        facts=set()
+        other={}
+        quotes=0
+        scopes={scope for scope,_ in budgets}
+        for scope,ledger in budgets:
+            b=ledger["budget"]
+            facts.add((ledger["unit"],b["limit"],b["charged"],b["refunded"],b["pending"]))
+            quotes+=b["quote"]
+            for key,cost in ledger["remaining"].items():
+                if key not in scopes:
+                    require(other.get(key,cost)==cost,"inconsistent remaining cost")
+                    other[key]=cost
+        if len(facts)!=1:
+            issues.append(dict(reason="different budget snapshots"))
+        elif quotes+sum(other.values())>b["limit"]-b["charged"]+b["refunded"]-b["pending"]:
+            issues.append(dict(reason="batch exceeds protected budget"))
+    return dict(packages=len(entries),file_match=matched,paid_hold=bool(issues)),issues,results
 
 
 def handoff(root,d,apply=False):
@@ -52,11 +73,12 @@ def handoff(root,d,apply=False):
     require(all(label(h[k]) for k in required) and h["scope"].startswith(d["project"]+"/"),"invalid handoff")
     require(isinstance(d["holds"],list) and all(map(label,d["holds"])),"holds unknown")
     script=h["script"]
-    require(checksum(local(root,script["path"]))==script["sha256"] and label(script["version"]),"script differs")
+    require(local(root,script["path"]).stat().st_size and checksum(local(root,script["path"]))==script["sha256"] and label(script["version"]),"script differs")
     require(isinstance(h["required"],list) and set(h["required"])==set(index(d["assets"]))
             and len(h["required"])==len(d["assets"]),"check required asset coverage")
     package={k:h[k] for k in required}
-    package.update(project=d["project"],script=script,assets=d["assets"],gus=d["gus"])
+    package.update(project=d["project"],script=script,assets=d["assets"],
+                   gus=[{k:g[k] for k in ("id","refs","after") if k in g} for g in d["gus"]])
     pin=sha(package)
     confirmed=h.get("confirmation",{})
     stage="STANDBY"
@@ -130,7 +152,9 @@ def usage(root,d,apply=False):
         uid=linked[mid]
         require(type(track["enabled"]) is bool and type(clip["enabled"]) is bool,"track status unknown")
         lane="used" if clip["enabled"] and track["enabled"] else "disabled"
-        require(all(isinstance(clip[k],list) and len(clip[k])==2 for k in ("src","rec")),"unknown intervals")
+        require(all(isinstance(clip[k],list) and len(clip[k])==2 and
+                    all(type(n) in (int,float) for n in clip[k]) for k in ("src","rec"))
+                and clip["rec"][1]>clip["rec"][0],"unknown intervals")
         rows[uid][lane].append({k:clip[k] for k in ("id","src","rec","track")})
     for uid,r in rows.items():
         if r["selected"] is not None and r["selected"]!=bool(r["used"]):
@@ -155,9 +179,6 @@ def board(root,d,apply=False):
         key=row["id"]
         units[key].update(refs=[r["id"] for r in row["refs"]],takes=[],
                           checks=["需复核 "+r for r in details["gus"][key]])
-    if "edit" in d:
-        summary["edit"],problems,details["edit"]=usage(root,d)
-        issues.extend(problems)
     for name,take in index(d.get("takes",[])).items():
         p=local(root,take["path"])
         unit=units[take["gu"]]
@@ -175,7 +196,10 @@ def board(root,d,apply=False):
         cash=dict(limit=b["limit"],unit=b["unit"])
         if b["margin"] is not None:
             cash.update(actual=b["known_charged"]-b["known_refunded"],reserved=b["pending"]+b["needed"])
-    content=dict(project=d["project"],progress=d["stage"],checked_at=d.get("as_of"),assets=assets,
+    progress=d["stage"]
+    if "handoff" in summary:
+        progress+=" · "+summary["handoff"]["stage"]
+    content=dict(project=d["project"],progress=progress,checked_at=d.get("as_of"),assets=assets,
                  next_decision=d.get("next_decision"),budget=cash,gus=list(units.values()),
                  blockers=[json.dumps(e,ensure_ascii=False)[:180] for e in issues])
     path=local(root,d["board"])

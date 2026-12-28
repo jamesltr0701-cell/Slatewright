@@ -1,6 +1,5 @@
 """Local evidence adapters. Commands return bounded summaries, never permissions."""
 import argparse
-import hashlib
 import json
 from pathlib import Path
 import sys
@@ -57,6 +56,14 @@ def resume(root,d,apply=False):
     seen=set()
     results=[]
     for row in items:
+        if "source_files" in row:
+            current=dict(row.get("current",{}))
+            for key,path in row["source_files"].items():
+                try:
+                    current[key]=checksum(local(root,path))
+                except (OSError,ValueError):
+                    current[key]=None
+            row=dict(row,current=current)
         result=check(row)
         identity=(result["scope"],row.get("target"),row.get("next"))
         require(identity not in seen,"duplicate assignment")
@@ -78,7 +85,7 @@ def changes(root,d,apply=False):
         if row.get("status")!="approved" or not label(row.get("version")):
             reasons.append("not_approved")
         try:
-            if checksum(local(root,row["path"]))!=row["sha256"]:
+            if checksum(local(root,row["path"]))!=row["sha256"] or not local(root,row["path"]).stat().st_size:
                 reasons.append("content_changed")
         except (OSError,ValueError,KeyError):
             reasons.append("missing_or_unreadable")
@@ -129,6 +136,14 @@ def state(root,d,apply=False):
         summary[key]=totals
         issues.extend(errors)
         details[key]=rows
+    if "handoff" in d or "edit" in d:
+        from coordination import handoff,usage
+        for name,op in (("handoff",handoff),("edit",usage)):
+            if name in d:
+                totals,errors,rows=op(root,d)
+                summary[name]=totals
+                details[name]=rows
+                issues.extend(e for e in errors if e not in issues)
     require(details,"no evidence")
     return summary,issues,details
 
@@ -137,7 +152,8 @@ def commands():
     from generation_tracker import reconcile
     from media_manager import batch
     from coordination import packages, handoff, usage, board
-    return dict(packages=packages,handoff=handoff,usage=usage,board=board,resume=resume,state=state,changes=changes,tasks=reconcile,media=batch)
+    from studio import initialize,metrics,compare
+    return dict(init=initialize,metrics=metrics,compare=compare,packages=packages,handoff=handoff,usage=usage,board=board,resume=resume,state=state,changes=changes,tasks=reconcile,media=batch)
 
 
 def main():
@@ -150,11 +166,12 @@ def main():
     p.add_argument("--apply",action="store_true")
     args=p.parse_args()
     try:
-        require(not args.apply or args.action in ("media",),"read only")
+        require(not args.apply or args.action in ("media","init"),"read only")
         path=args.input.absolute()
         root=path.parent
         require(path.resolve()==path,"use canonical input")
         d=resolve(root,load(path))
+        sha(d)
         require(isinstance(d,list) and args.action=="resume" or
                 isinstance(d,dict) and label(d.get("project")),"project required")
         if args.apply:
@@ -168,6 +185,12 @@ def main():
         old=load(args.previous) if args.previous else None
         if args.previous:
             require(old["identity"]==identity and identity["project"] is not None,"different scope")
+        if args.apply:
+            require(resolve(root,load(path))==d,"scope changed")
+        if args.action=="media" and old:
+            d=dict(d,prior={**old["details"],**d.get("prior",{})})
+            for key,row in old["details"].items():
+                require(d["prior"][key]==row,"prior assignments conflict")
         totals,issues,details=ops[args.action](root,d,args.apply)
         report=dict(identity=identity,input_sha256=sha(d),summary=totals,issues=issues,details=details,can_submit=False)
         if args.report:
@@ -176,6 +199,23 @@ def main():
                     review=len(issues),issues=issues[:3])
         if old:
             result["changed"]=[k for k in ("summary","issues","details","input_sha256") if report[k]!=old[k]]
+            if result["changed"] and isinstance(details,dict) and isinstance(old["details"],dict):
+                delta=[]
+                def diff(a,b,prefix):
+                    if isinstance(a,dict) and isinstance(b,dict):
+                        for k in sorted(set(a)|set(b)):
+                            if k not in a or k not in b:
+                                delta.append(prefix+[k])
+                            elif a[k]!=b[k]:
+                                diff(a[k],b[k],prefix+[k])
+                    elif isinstance(a,list) and isinstance(b,list) and all(
+                            isinstance(r,dict) and "scope" in r for r in a+b):
+                        diff({str(i)+" "+r["scope"]:r for i,r in enumerate(a)},
+                             {str(i)+" "+r["scope"]:r for i,r in enumerate(b)},prefix)
+                    else:
+                        delta.append(prefix)
+                diff(old["details"],details,[])
+                result.update(changed_fields=len(delta),examples=delta[:3])
             if not result["changed"]:
                 result.pop("issues")
                 result.pop("summary")
