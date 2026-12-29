@@ -169,9 +169,9 @@ def state(root,d,apply=False,*,include_packages=True):
 def commands():
     from generation_tracker import reconcile
     from media_manager import batch
-    from coordination import packages, handoff, usage, board, dispatch
+    from coordination import packages, handoff, usage, board, dispatch, plan
     from studio import initialize,metrics,compare
-    return dict(dispatch=dispatch,init=initialize,metrics=metrics,compare=compare,packages=packages,handoff=handoff,usage=usage,board=board,resume=resume,state=state,changes=changes,tasks=reconcile,media=batch)
+    return dict(plan=plan,dispatch=dispatch,init=initialize,metrics=metrics,compare=compare,packages=packages,handoff=handoff,usage=usage,board=board,resume=resume,state=state,changes=changes,tasks=reconcile,media=batch)
 
 
 def compact(issues):

@@ -23,7 +23,7 @@ def block(args):
     root = directory(args.root)
     fw = directory(args.framewright)
     for path in (SKILL/"references/preflight.md", SKILL/"scripts/preflight.py", fw/"SKILL.md",
-                 fw/"scripts/direction_intake.py", fw/"scripts/validate_framewright.py"):
+                 fw/"scripts/gu_plan.py", fw/"scripts/direction_intake.py", fw/"scripts/validate_framewright.py"):
         require(path.is_file(), "missing_tool:" + path.name)
     # Only import from the trusted skill installation. No code is loaded from a film directory.
     sys.path.insert(0,str(fw/"scripts"))
@@ -52,7 +52,7 @@ def block(args):
                       "交接时 direction.json 的 SHA-256 " + digest]
     lines += [
         "你在本对话直接接收导演指令。谁收到谁登记，不让导演转述或报镜号。只读阶段先在本对话保留原话，获准写入后先核对并补登，再动笔。",
-        "只用本片本版本的记录。全片要求先核对 director.txt 和 director-brief.json，用 register 登记。每个视频初稿先用 prepare。已有记录先读取，不覆盖。",
+        "只用本片本版本的记录。全片要求先核对 director.txt 和 director-brief.json，用 register 加 --production 登记。本片先读剧本分场和各岗资产索引，按同场可共用的场景图先给最少 GU。用 gu_plan.py suggest 提案，核时后 check，按实际审定结果 record。每个视频初稿先用 prepare。已有记录先读取，不覆盖。",
         "听到“这条手持再明显一点”时按当前讨论和实际工作稿定位这一镜，用 note 登记原话并重验。没有稿时保留原话与指向，定位后再登记。多镜有歧义只用动作或画面确认。换稿重新定位。",
         "接续和交还前复核本对话最新决定与当前 direction.json。遵守原授权和停点，不自动生成、付费或发消息。",
         "本机登记说明 " + str(SKILL/"references/preflight.md"),

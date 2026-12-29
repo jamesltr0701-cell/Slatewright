@@ -26,6 +26,10 @@
 
 ## 跨岗位检查
 
+正式制片按 Framewright 5.6 或兼容版本的计划执行。版本目录与 director.txt、gu-plan.json、gu-review.json 同根。剧本和美术各自交已核实的场序和引用。先由 Prompt 核时并按真实决定登记，再将只含 project 的现有输入交 slate.py plan INPUT --report NEW。按需用 {"$file":"planned.json","keys":["details","gus"]} 和相同方式的 assets 复用新报告，保留原有依赖与停点，补充独立决定和交接凭证。已获批的剧本需匹配原件。新报告不批准交接。
+
+联检 dispatch 在单包与项目事实之外重读当前分组、审定依据和方向回执。仅对当前提交的 GU 比对版本、场次、上传范围和实际场景引用。试写、旧版或缺资料仍可只读诊断，不能充当正式拍摄。使用 Cutwright 的 turnover.py assemble 产出时直接交 usage，按回流清单另核导出与试听；变更后重新组装。
+
 - **packages** 读取 packages 数组。每项含 scope（作品/版本/场/GU/Take）、path（实际目录）、pin（批准时的 board.json SHA-256）。逐项调用现有文件关卡，使用本机安装的 Framewright 验证器。批末复查素材和输入是否变化、回读是否过期、请求是否重复。任何异常按开拍规则暂停新增付费。结果无法认证输入来源、实况或跨请求的实时余额。
 - **handoff** 复用 changes 数据及 holds。只给本次使用范围的资产和 GU。handoff 对象含 scope（以 project 加斜线起始）、target、delivery、next、stop、required（来自独立必需资产清单的完整 ID 数组）、script（path、version、sha256）。--report 明细包含本次 pin。统筹按实际确认记录填 confirmation 的 pin、source 和 changes（adopted 或 none）。资产、稿件或停点变化重新核对。sent 留真实请求标识，有发送未回先查。receipt 为 pin、target、scope，三者均须与实际接收一致。仅在 HANDOFF_READY 提供短交接稿，正式 Prompt 交接仍需按岗位说明补齐并检查。RECEIVED 只表明接收，不授权开工。
 - **usage** 复用 Cutwright 采集。takes 每项含 id、gu、resource、path、sha256、selected（未知留空，有布尔值时提供 decision），可指定 resolution。edit 给 project、project_id、base_id、snapshot 及其独立确认的 snapshot_sha256（按 closeout.sha 的规范 JSON），bindings 按媒体池 ID 给实查的 take、signature、path（真实绝对路径）、proxy（确认无代理才填 false）。从真实快照传递源区间和时间线区间，按轨和片段开关分别记 used 与 disabled。轨上出现不证明可见、可听或已导出。无法唯一匹配的时间线条目逐项复查。

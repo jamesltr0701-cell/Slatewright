@@ -130,6 +130,75 @@ def joint_budget(root,d,budgets,requests,issues):
         issues.extend(resume(root,d)[1])
 
 
+def plan(root,d,apply=False):
+    """Derive slate inputs from the exact plan Framewright verified. No new approvals."""
+    import hashlib
+    import subprocess
+    import sys
+    from slate import resolve
+    tool=Path.home()/".codex/skills/framewright/scripts/gu_plan.py"
+    require(tool.is_file(),"Framewright planner required")
+    p=subprocess.run([sys.executable,"-B",str(tool),"check",str(root),"--full"],
+                     capture_output=True,text=True,timeout=90)
+    outcome=json.loads(p.stdout)
+    require(p.returncode==0 and outcome.pop("status",None)=="CHECKED"
+            and outcome.pop("can_submit",None) is False, outcome.get("reason","check production plan"))
+    review=load(local(root,"gu-review.json"))
+    require(review==outcome and review["project"]==d["project"],"GU review missing, changed or outside project")
+    doc=resolve(root,load(local(root,"gu-plan.json")))
+    raw=(json.dumps(doc,ensure_ascii=False,sort_keys=True,indent=2)+"\n").encode()
+    require(hashlib.sha256(raw).hexdigest()==review["input_sha256"],"plan changed during read")
+    assets=list(doc.get("assets",[]))
+    for source in doc.get("asset_indexes",[]):
+        assets.extend(source["approved"])
+    catalog=index(assets)
+    used={}
+    units=[]
+    for scene in doc["scenes"]:
+        for block in scene["blocks"]:
+            refs=[]
+            for key in block["locations"]+block.get("refs",[]):
+                item=catalog[key]
+                used[key]=item
+                refs.append({name:item[name] for name in ("id","version","sha256")})
+            for unit in block["units"]:
+                key=scene["id"]+"/"+unit["id"]
+                checked=review["units"][key]
+                units.append(dict(id=unit["id"],scene=scene["id"],refs=refs,
+                                  locations=block["locations"],model=checked["model"],
+                                  planned_seconds=checked["seconds"]))
+    require(len(units)==review["count"],"incomplete GU list")
+    return dict(scenes=len(doc["scenes"]),gus=len(units),assets=len(used)),[],dict(
+        project=doc["project"],script=doc["script"],gus=units,assets=list(used.values()),
+        units=review["units"],plan_sha256=review["input_sha256"])
+
+
+def match_plan(root,d):
+    data=plan(root,d)[2]
+    expected=index(data["gus"])
+    current=index(d["gus"])
+    require(d["handoff"]["script"]["sha256"]==data["script"]["sha256"],"different approved screenplay")
+    for pkg in d["packages"]:
+        directory=local(root,pkg["path"])
+        scope=pkg["scope"]
+        _,_,scene,gu,_=scope.split("/")
+        planned=expected[gu]
+        receipt=load(directory/"direction.json")
+        require(receipt.get("gu")==data["units"][scene+"/"+gu] and
+                receipt["scope"]==scope and receipt["directory"]==pkg["path"],
+                "production GU not bound to the current direction")
+        refs=index(planned["refs"])
+        now=index(current[gu]["refs"])
+        require(current[gu].get("scene",scene)==scene and set(now)==set(refs)
+                and all(all(now[k][field]==v for field,v in item.items()) for k,item in refs.items()),
+                "production references differ from the GU handoff")
+        submitted={a["sha256"] for a in load(directory/"board.json")["assets"].values()}
+        allowed={ref["sha256"] for ref in refs.values()}
+        locations={refs[key]["sha256"] for key in planned["locations"]}
+        require(submitted<=allowed and submitted & locations,"unplanned upload or missing location")
+    return data["plan_sha256"]
+
+
 def dispatch(root,d,apply=False):
     """Return an expiring, action-bound comparison. Never submit or grant authority."""
     summary,issues,results=packages(root,d)
@@ -147,6 +216,11 @@ def dispatch(root,d,apply=False):
         h=d["handoff"]
         if not all(key.startswith(h["scope"]+"/") or key==h["scope"] for key in scopes):
             issues.append(dict(reason="outside acknowledged handoff"))
+    if not issues:
+        try:
+            match_plan(root,d)
+        except (OSError,KeyError,ValueError,TypeError,AttributeError,IndexError) as error:
+            issues.append(dict(reason="review production GU: "+str(error)[:160]))
     if issues:
         return dict(summary,phase="BLOCKED",paid_hold=True),issues,results
     expires=min(load(local(root,p["path"])/"readback.json")["expires"] for p in d["packages"])
