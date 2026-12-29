@@ -42,7 +42,7 @@ python3 -B scripts/prompt_brief.py "$VERSION_DIR" --stage work --project film/v1
 python3 -B scripts/prompt_brief.py "$VERSION_DIR" --stage work --project film/v1 --draft "$TAKE_DIR" --scope film/v1/S1/G1/T1 --check
 ~~~
 
-**prompt 对话本身负责登记。** 正式影片用 register 加 --production。新旧对话均读取最新 Skill。旧的单条草稿扩展到全片前，持原登记指纹升级，保留旧稿。 处理导演新消息时，先区分正式指令与讨论。只读阶段在对话保留原话和指向，获准写入后先查本对话尚未落盘的决定。未建稿时明确全片、场次、单元或单镜的作用范围，保留已有依据，不把“这条”扩大到全片。定位当前稿后按[开拍核对](preflight.md#当前镜头反馈)处理。多镜有歧义才用画面内容确认，不索要镜号。总控下次接续以此处最新有效指令和本片实际文件为准。导演无需在两个对话之间转述。
+**prompt 对话本身负责登记。** 正式影片用 register 加 --production。首份 GU 建议由 Prompt 岗取得 gu_plan.py suggest 的实际结果。已有回执用 show。由统筹展示先走 [proposal](daily.md#跨岗位检查)，未通过先停。只读待命时不写回执。新旧对话均读取最新 Skill。旧的单条草稿扩展到全片前，持原登记指纹升级，保留旧稿。 处理导演新消息时，先区分正式指令与讨论。只读阶段在对话保留原话和指向，获准写入后先查本对话尚未落盘的决定。未建稿时明确全片、场次、单元或单镜的作用范围，保留已有依据，不把“这条”扩大到全片。定位当前稿后按[开拍核对](preflight.md#当前镜头反馈)处理。多镜有歧义才用画面内容确认，不索要镜号。总控下次接续以此处最新有效指令和本片实际文件为准。导演无需在两个对话之间转述。
 
 ## 已有岗位的最小增量
 

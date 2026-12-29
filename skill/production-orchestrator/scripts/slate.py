@@ -169,9 +169,9 @@ def state(root,d,apply=False,*,include_packages=True):
 def commands():
     from generation_tracker import reconcile
     from media_manager import batch
-    from coordination import packages, handoff, usage, board, dispatch, plan
+    from coordination import packages, handoff, usage, board, dispatch, plan, proposal
     from studio import initialize,metrics,compare
-    return dict(plan=plan,dispatch=dispatch,init=initialize,metrics=metrics,compare=compare,packages=packages,handoff=handoff,usage=usage,board=board,resume=resume,state=state,changes=changes,tasks=reconcile,media=batch)
+    return dict(proposal=proposal,plan=plan,dispatch=dispatch,init=initialize,metrics=metrics,compare=compare,packages=packages,handoff=handoff,usage=usage,board=board,resume=resume,state=state,changes=changes,tasks=reconcile,media=batch)
 
 
 def compact(issues):
@@ -245,6 +245,8 @@ def main():
             save_new(args.report,report)
         result=dict(status="REVIEW" if issues else "CHECKED",can_submit=False,summary=totals,
                     review=len(issues),issues=issues[:3])
+        if args.action=="proposal":
+            result["status"]="PROVISIONAL"
         if args.action in ("resume","state") and len(issues)>1:
             groups=compact(issues)
             if groups and len(groups)<=3 and len(json.dumps(groups))<len(json.dumps(issues)):
@@ -269,12 +271,12 @@ def main():
                         delta.append(prefix)
                 diff(old["details"],details,[])
                 result.update(changed_fields=len(delta),examples=delta[:3])
-            if not result["changed"] and args.action!="dispatch":
+            if not result["changed"] and args.action not in ("proposal","dispatch"):
                 result.pop("issues",None)
                 result.pop("groups",None)
                 result.pop("summary")
         text=json.dumps(result,ensure_ascii=False,allow_nan=False)
-        if len(text)>1600:
+        if len(text)>1600 and args.action!="proposal":
             text=json.dumps(dict(status=result["status"],can_submit=False,review=len(issues),
                                  details="use --report",preview=text[:480]),ensure_ascii=False)
         print(text)

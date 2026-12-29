@@ -16,7 +16,7 @@ $production-orchestrator Compare the approved lobby and key tag with the actual 
 
 [Joint review](skill/production-orchestrator/references/daily.md) compares project stops, charges, reserves and pending requests with each package. Recheck the preview before use. Offline results never submit or authorize a job.
 
-`v1.5.1` · Codex Skill · Source available
+`v1.5.2` · Codex Skill · Source available
 
 Register the director’s words once per project version. Each video draft inherits the checked camera requirements. The [package check](skill/production-orchestrator/references/preflight.md) verifies saved inputs, asset versions, compiler output and recorded settings. It cannot submit.
 
@@ -88,7 +88,7 @@ Copy the entire [skill/production-orchestrator](skill/production-orchestrator) f
 
 The [Skill instructions](skill/production-orchestrator/SKILL.md) and reference guides are in Chinese. Offline checks use Python 3. Resolve operations need the local scripting connection and Cutwright. [Preflight](skill/production-orchestrator/references/preflight.md) compares three snapshots offline. Live submission remains separate. The [handoff checker](skill/production-orchestrator/scripts/check_resume.py) compares supplied evidence offline. The [filing tool](skill/production-orchestrator/scripts/file_media.py) previews a copy unless you specify `--apply`.
 
-[Release manifest](release-manifest.json) lists the SHA-256 of every payload file in v1.5.1. The mirror uses fictional project examples. Keep working files and private review records in their own project.
+[Release manifest](release-manifest.json) lists the SHA-256 of every payload file in v1.5.2. The mirror uses fictional project examples. Keep working files and private review records in their own project.
 
 ## License
 

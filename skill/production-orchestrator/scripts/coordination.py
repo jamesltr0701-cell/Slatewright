@@ -130,19 +130,41 @@ def joint_budget(root,d,budgets,requests,issues):
         issues.extend(resume(root,d)[1])
 
 
+def gu_evidence(root,d,action):
+    """Only read Framewright results. Never create missing evidence while verifying it."""
+    import subprocess
+    import sys
+    tool=Path.home()/".codex/skills/framewright/scripts/gu_plan.py"
+    require(tool.is_file(),"Framewright planner required")
+    expected={"show":"PROVISIONAL","verify":"CHECKED"}[action]
+    p=subprocess.run([sys.executable,"-B",str(tool),action,str(root),"--full"],
+                     capture_output=True,text=True,timeout=90)
+    require(p.stdout.strip(),"Framewright proposal support required")
+    outcome=json.loads(p.stdout)
+    require(p.returncode==0 and outcome.pop("status",None)==expected
+            and outcome.pop("can_submit",None) is False, outcome.get("reason","check GU evidence"))
+    require(outcome["project"]==d["project"],"GU proposal outside project")
+    require(checksum(local(root,"gu-proposal.json"))==outcome["proposal_sha256"],
+            "GU proposal changed during read")
+    return outcome
+
+
+def proposal(root,d,apply=False):
+    """The first director-facing proposal is a replay of the planner's actual rows."""
+    first=gu_evidence(root,d,"show")
+    rows=first["scenes"]
+    require(rows and sum(row["initial"] for row in rows)==first["count"],"GU total mismatch")
+    payload={k:first[k] for k in ("project","proposal_sha256","count","scenes")}
+    return payload,[],dict(basis_sha256=first["basis_sha256"])
+
+
 def plan(root,d,apply=False):
     """Derive slate inputs from the exact plan Framewright verified. No new approvals."""
     import hashlib
-    import subprocess
-    import sys
     from slate import resolve
-    tool=Path.home()/".codex/skills/framewright/scripts/gu_plan.py"
-    require(tool.is_file(),"Framewright planner required")
-    p=subprocess.run([sys.executable,"-B",str(tool),"check",str(root),"--full"],
-                     capture_output=True,text=True,timeout=90)
-    outcome=json.loads(p.stdout)
-    require(p.returncode==0 and outcome.pop("status",None)=="CHECKED"
-            and outcome.pop("can_submit",None) is False, outcome.get("reason","check production plan"))
+    outcome=gu_evidence(root,d,"verify")
+    require(checksum(local(root,"gu-check.json"))==outcome["check_sha256"],
+            "GU timing check changed during read")
     review=load(local(root,"gu-review.json"))
     require(review==outcome and review["project"]==d["project"],"GU review missing, changed or outside project")
     doc=resolve(root,load(local(root,"gu-plan.json")))
@@ -170,7 +192,8 @@ def plan(root,d,apply=False):
     require(len(units)==review["count"],"incomplete GU list")
     return dict(scenes=len(doc["scenes"]),gus=len(units),assets=len(used)),[],dict(
         project=doc["project"],script=doc["script"],gus=units,assets=list(used.values()),
-        units=review["units"],plan_sha256=review["input_sha256"])
+        units=review["units"],plan_sha256=review["input_sha256"],
+        proposal_sha256=review["proposal_sha256"],check_sha256=review["check_sha256"])
 
 
 def match_plan(root,d):
@@ -196,7 +219,7 @@ def match_plan(root,d):
         allowed={ref["sha256"] for ref in refs.values()}
         locations={refs[key]["sha256"] for key in planned["locations"]}
         require(submitted<=allowed and submitted & locations,"unplanned upload or missing location")
-    return data["plan_sha256"]
+    return {k:data[k] for k in ("plan_sha256","proposal_sha256","check_sha256")}
 
 
 def dispatch(root,d,apply=False):
@@ -218,13 +241,13 @@ def dispatch(root,d,apply=False):
             issues.append(dict(reason="outside acknowledged handoff"))
     if not issues:
         try:
-            match_plan(root,d)
+            grouping=match_plan(root,d)
         except (OSError,KeyError,ValueError,TypeError,AttributeError,IndexError) as error:
             issues.append(dict(reason="review production GU: "+str(error)[:160]))
     if issues:
         return dict(summary,phase="BLOCKED",paid_hold=True),issues,results
     expires=min(load(local(root,p["path"])/"readback.json")["expires"] for p in d["packages"])
-    binding=sha(dict(input=d,results=results,expires=expires,root=str(root)))
+    binding=sha(dict(input=d,grouping=grouping,results=results,expires=expires,root=str(root)))
     return dict(summary,phase="PREVIEW",binding=binding,expires=expires),[],results
 
 
