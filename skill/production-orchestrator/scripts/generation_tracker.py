@@ -42,6 +42,20 @@ def reconcile(root,d,apply=False):
             refunded+=credit
             net=debit-credit
         delivered=[]
+        # Check contradictory upstream evidence even before completion.
+        if status!="completed":
+            if "task_status" in row:
+                seen=row["task_status"]
+                aliases={"pending":{"pending","running","queued","processing","in_progress"},
+                         "failed":{"failed","error","cancelled","canceled"}}
+                if not task or seen.get("task_id")!=task:
+                    reasons.append("wrong_binding")
+                if ("status" in seen and str(seen["status"]).casefold() not in aliases.get(status,set())) or seen.get("artifacts"):
+                    reasons.append("unresolved_request")
+            if "read_node" in row:
+                observed=row["read_node"]["node"]["data"]
+                if not task or observed["taskInfo"]["taskId"]!=task or observed.get("resourceIds"):
+                    reasons.append("wrong_binding")
         if status=="completed":
             data=row.get("task_status",{})
             artifacts=data.get("artifacts",[])

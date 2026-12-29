@@ -64,11 +64,13 @@ def resume(root,d,apply=False):
                 except (OSError,ValueError):
                     current[key]=None
             row=dict(row,current=current)
+        if isinstance(d,dict) and "stop" in d:
+            row=dict(row,stop=d["stop"])
         result=check(row)
         identity=(result["scope"],row.get("target"),row.get("next"))
         require(identity not in seen,"duplicate assignment")
         seen.add(identity)
-        for k in ("target","next","delivery","action"):
+        for k in ("target","next","delivery","action","stop"):
             if k in row:
                 result[k]=row[k]
         results.append(result)
@@ -100,6 +102,7 @@ def changes(root,d,apply=False):
         unit=units[key]
         issues=[]
         require(isinstance(unit["refs"],list),"missing GU references")
+        require(len({sha(ref) for ref in unit["refs"]})==len(unit["refs"]),"duplicate identical reference: "+key)
         for ref in unit["refs"]:
             name=ref["id"]
             item=assets.get(name)
@@ -118,7 +121,7 @@ def changes(root,d,apply=False):
     return dict(assets=len(assets),gus=len(units),affected=sum(bool(x) for x in resolved.values())),errors,resolved
 
 
-def state(root,d,apply=False):
+def state(root,d,apply=False,*,include_packages=True):
     from generation_tracker import reconcile
     require(label(d["project"]) and label(d["stage"]),"project and stage")
     summary=dict(project=d["project"],stage=d["stage"])
@@ -136,6 +139,21 @@ def state(root,d,apply=False):
         summary[key]=totals
         issues.extend(errors)
         details[key]=rows
+    if "assets" in d and "gus" not in d:
+        issues.append(dict(reason="assets supplied without GU coverage"))
+    if "gus" in d:
+        known=index(d["gus"])
+        for row in d.get("tasks",[]):
+            if row["gu"] not in known:
+                issues.append(dict(request=row["request"],reason="task outside GU list"))
+    if d.get("record_status","open")!="open":
+        issues.append(dict(reason="inactive project"))
+    if include_packages and "packages" in d:
+        from coordination import packages
+        totals,errors,rows=packages(root,d)
+        summary["packages"]=totals
+        details["packages"]=rows
+        issues.extend(e for e in errors if e not in issues)
     if "handoff" in d or "edit" in d:
         from coordination import handoff,usage
         for name,op in (("handoff",handoff),("edit",usage)):
@@ -144,16 +162,28 @@ def state(root,d,apply=False):
                 summary[name]=totals
                 details[name]=rows
                 issues.extend(e for e in errors if e not in issues)
-    require(details,"no evidence")
+    require(details or issues,"no evidence")
     return summary,issues,details
 
 
 def commands():
     from generation_tracker import reconcile
     from media_manager import batch
-    from coordination import packages, handoff, usage, board
+    from coordination import packages, handoff, usage, board, dispatch
     from studio import initialize,metrics,compare
-    return dict(init=initialize,metrics=metrics,compare=compare,packages=packages,handoff=handoff,usage=usage,board=board,resume=resume,state=state,changes=changes,tasks=reconcile,media=batch)
+    return dict(dispatch=dispatch,init=initialize,metrics=metrics,compare=compare,packages=packages,handoff=handoff,usage=usage,board=board,resume=resume,state=state,changes=changes,tasks=reconcile,media=batch)
+
+
+def compact(issues):
+    # Preserve every exception field and its affected scopes, including duplicates.
+    grouped={}
+    for row in issues:
+        if "scope" not in row:
+            return None
+        item={k:v for k,v in row.items() if k!="scope"}
+        group=grouped.setdefault(sha(item),dict(item,scopes=[]))
+        group["scopes"].append(row["scope"])
+    return list(grouped.values()) if len(grouped)<len(issues) else None
 
 
 def main():
@@ -164,6 +194,7 @@ def main():
     p.add_argument("--report",type=Path)
     p.add_argument("--previous",type=Path)
     p.add_argument("--apply",action="store_true")
+    p.add_argument("--receipt",type=Path,help="recheck a prior joint dispatch report immediately before use")
     args=p.parse_args()
     try:
         require(not args.apply or args.action in ("media","init"),"read only")
@@ -191,12 +222,34 @@ def main():
             d=dict(d,prior={**old["details"],**d.get("prior",{})})
             for key,row in old["details"].items():
                 require(d["prior"][key]==row,"prior assignments conflict")
+        require(not args.receipt or args.action=="dispatch","receipt requires dispatch")
+        require(args.action!="dispatch" or args.receipt or args.report,
+                "use --report for a preview or --receipt to recheck it")
         totals,issues,details=ops[args.action](root,d,args.apply)
+        if args.action in ("dispatch","packages","handoff") or args.action=="state" and "packages" in d:
+            require(resolve(root,load(path))==d,"project records changed during check")
+        if args.action=="dispatch":
+            import time
+            if args.receipt:
+                receipt=load(args.receipt)
+                require(not issues and receipt["identity"]==identity and receipt["input_sha256"]==sha(d)
+                        and receipt["issues"]==[] and receipt["details"]==details
+                        and receipt["summary"]["phase"]=="PREVIEW"
+                        and receipt["summary"]["binding"]==totals["binding"]
+                        and receipt["can_submit"] is False,"missing, different or stale dispatch preview")
+                totals.update(phase="RECHECKED")
+            if not issues:
+                require(totals["expires"]>time.time(),"expired during review")
         report=dict(identity=identity,input_sha256=sha(d),summary=totals,issues=issues,details=details,can_submit=False)
         if args.report:
             save_new(args.report,report)
         result=dict(status="REVIEW" if issues else "CHECKED",can_submit=False,summary=totals,
                     review=len(issues),issues=issues[:3])
+        if args.action in ("resume","state") and len(issues)>1:
+            groups=compact(issues)
+            if groups and len(groups)<=3 and len(json.dumps(groups))<len(json.dumps(issues)):
+                result.pop("issues")
+                result["groups"]=groups
         if old:
             result["changed"]=[k for k in ("summary","issues","details","input_sha256") if report[k]!=old[k]]
             if result["changed"] and isinstance(details,dict) and isinstance(old["details"],dict):
@@ -216,8 +269,9 @@ def main():
                         delta.append(prefix)
                 diff(old["details"],details,[])
                 result.update(changed_fields=len(delta),examples=delta[:3])
-            if not result["changed"]:
-                result.pop("issues")
+            if not result["changed"] and args.action!="dispatch":
+                result.pop("issues",None)
+                result.pop("groups",None)
                 result.pop("summary")
         text=json.dumps(result,ensure_ascii=False,allow_nan=False)
         if len(text)>1600:
@@ -226,7 +280,10 @@ def main():
         print(text)
         return int(bool(issues))
     except Exception as exc:
-        print(json.dumps(dict(status="HOLD",reason=str(exc)[:240],can_submit=False),ensure_ascii=False))
+        result=dict(status="HOLD",reason=str(exc)[:240],can_submit=False)
+        if args.action in ("packages","dispatch"):
+            result.update(paid_hold=True)
+        print(json.dumps(result,ensure_ascii=False))
         return 2
 
 

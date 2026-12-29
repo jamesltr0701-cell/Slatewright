@@ -94,6 +94,9 @@ def check_retry(ledger):
 
 def compile_files(root, validator, plan):
     require(validator.is_file() and validator.name=="validate_framewright.py","validator_missing")
+    import importlib.util
+    require(importlib.util.find_spec("yaml") is not None,
+            "PyYAML unavailable: use the declared project or shared YAML interpreter")
     target = plan["target_model"]
     require(label(target), "target_model")
     cmd = [sys.executable,"-B",str(validator.resolve()),"--json","video-prompt",str(root/"prompt_video.txt"),

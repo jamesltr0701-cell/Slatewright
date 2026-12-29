@@ -67,6 +67,7 @@ def metrics(root,d,apply=False):
     reasons=Counter()
     seen=set()
     original=index(d["tasks"],"request")
+    rounds={}
     for task in d["tasks"]:
         require(task["gu"] in units and label(task["request"]),"unknown task GU")
         row=tasks[task["request"]]
@@ -86,6 +87,9 @@ def metrics(root,d,apply=False):
         require(source["sha256"]==take["sha256"] and source["path"]==take["path"],"different output")
         seen.add(key)
         require(natural(take["round"])>0,"round starts at 1")
+        require(rounds.setdefault(take["request"],take["round"])==take["round"] and
+                original[take["request"]].get("round",take["round"])==take["round"],
+                "conflicting rounds for one request")
         if take.get("selected") is not None:
             require(type(take["selected"]) is bool and label(take.get("decision")),"selection requires evidence")
     require(len(seen)==totals["delivered"],"incomplete take coverage")

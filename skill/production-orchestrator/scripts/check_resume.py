@@ -4,7 +4,8 @@ import sys
 
 
 def label(value):
-    return isinstance(value, str) and bool(value.strip())
+    return isinstance(value, str) and value.strip().casefold() not in (
+        "", "?", "unknown", "pending", "n/a", "tbd", "未知", "待核实", "待确认", "未确认")
 
 
 # These are evidence checks, never instructions to execute a tool.
@@ -121,6 +122,10 @@ def check(item):
     else:
         # A role may have received the brief by reading the shared entry directly.
         ack = "matched"
+    if isinstance(receipt, dict) and ("stop" in item or "stop" in receipt):
+        if not label(item.get("stop")) or item["stop"] != receipt.get("stop"):
+            reasons.append("changed_stop")
+            ack = "mismatch"
     if "changed_brief" in reasons:
         ack = "mismatch"
     if ack != "matched":

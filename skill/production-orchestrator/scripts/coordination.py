@@ -2,6 +2,7 @@
 from pathlib import Path
 import json
 import time
+import math
 from slate import changes, checksum, index, label, load, local, require, sha, state
 from closeout import save_new
 import dashboard
@@ -46,24 +47,111 @@ def packages(root,d,apply=False):
             results[scope].update(status="HOLD",reasons=["expired during batch"])
     issues=[dict(scope=k,reasons=v["reasons"]) for k,v in results.items() if v["status"]!="FILE_MATCH"]
     matched=len(entries)-len(issues)
-    if len(budgets)>1:
-        facts=set()
-        other={}
-        quotes=0
-        scopes={scope for scope,_ in budgets}
-        for scope,ledger in budgets:
-            b=ledger["budget"]
-            facts.add((ledger["unit"],b["limit"],b["charged"],b["refunded"],b["pending"]))
-            quotes+=b["quote"]
-            for key,cost in ledger["remaining"].items():
-                if key not in scopes:
-                    require(other.get(key,cost)==cost,"inconsistent remaining cost")
-                    other[key]=cost
-        if len(facts)!=1:
-            issues.append(dict(reason="different budget snapshots"))
-        elif quotes+sum(other.values())>b["limit"]-b["charged"]+b["refunded"]-b["pending"]:
-            issues.append(dict(reason="batch exceeds protected budget"))
+    joint_budget(root,d,budgets,requests,issues)
     return dict(packages=len(entries),file_match=matched,paid_hold=bool(issues)),issues,results
+
+
+def joint_budget(root,d,budgets,requests,issues):
+    """Use the same evidence for the daily ledger and every package in this batch."""
+    from generation_tracker import reconcile
+    scopes={key for key,_ in budgets}
+    facts=set()
+    reserve={}
+    quotes={key:ledger["budget"]["quote"] for key,ledger in budgets}
+    def reserve_work(key,cost):
+        if key in scopes:
+            if quotes[key]!=cost:
+                issues.append(dict(reason="batch quote differs from reserve",scope=key))
+        elif key in reserve and reserve[key]!=cost:
+            issues.append(dict(reason="conflicting reserve",scope=key))
+        else:
+            reserve[key]=cost
+    for scope,ledger in budgets:
+        b=ledger["budget"]
+        facts.add((ledger["unit"],b["limit"],b["charged"],b["refunded"],b["pending"]))
+        for key,cost in ledger["remaining"].items():
+            reserve_work(key,cost)
+    if len(facts)>1:
+        issues.append(dict(reason="different budget snapshots"))
+    if facts and sum(quotes.values())+sum(reserve.values())>b["limit"]-b["charged"]+b["refunded"]-b["pending"]:
+        issues.append(dict(reason="batch exceeds protected budget"))
+    if d.get("record_status")!="open" or d.get("holds")!=[]:
+        issues.append(dict(reason="project inactive, on hold or missing current status"))
+    if "budget" not in d or "tasks" not in d:
+        issues.append(dict(reason="current project ledger required"))
+        return
+    totals,errors,tasks=reconcile(root,d)
+    for error in errors:
+        if error.get("reasons")!=["failed_check_before_retry"]:
+            issues.append(error)
+    if facts and facts!={(totals["unit"],totals["limit"],totals["known_charged"],
+                          totals["known_refunded"],totals["pending"])}:
+        issues.append(dict(reason="project and package balances differ"))
+    for key in sorted(requests.intersection(tasks)):
+        issues.append(dict(request=key,reason="request already recorded; reconcile before retry"))
+    for row in d["tasks"]:
+        if row.get("scope") in scopes:
+            issues.append(dict(request=row["request"],reason="take already recorded"))
+    for scope,ledger in budgets:
+        history=ledger.get("history",{}).get("submitted",{})
+        if set(history)!=set(tasks) or any(row.get("scope",history.get(row["request"]))!=history.get(row["request"])
+                                           for row in d["tasks"]):
+            issues.append(dict(scope=scope,reason="request history differs from project ledger"))
+    for key,cost in d["budget"]["remaining"].items():
+        reserve_work(key,cost)
+    if set(reserve)&(set(tasks)|requests):
+        issues.append(dict(reason="reserve overlaps request; key remaining by full scope"))
+    if totals["margin"] is None:
+        issues.append(dict(reason="cannot verify budget"))
+    else:
+        available=totals["margin"]+totals["needed"]
+        gap=sum(quotes.values())+sum(reserve.values())-available
+        if gap>0:
+            issues.append(dict(reason="insufficient project budget",shortfall=gap,unit=totals["unit"]))
+    if "gus" in d:
+        _,problems,_=changes(root,d)
+        issues.extend(problems)
+        units=index(d["gus"])
+        for scope in scopes:
+            if scope.split("/")[-2] not in units:
+                issues.append(dict(scope=scope,reason="GU outside project plan"))
+        for row in d["tasks"]:
+            if row["gu"] not in units:
+                issues.append(dict(request=row["request"],reason="task outside project plan"))
+    elif "assets" in d:
+        issues.append(dict(reason="missing GU list"))
+    if "handoff" in d:
+        summary,problems,_=handoff(root,d)
+        issues.extend(problems)
+        if summary["stage"]!="RECEIVED":
+            issues.append(dict(reason="unconfirmed handoff"))
+    if "resume" in d:
+        from slate import resume
+        issues.extend(resume(root,d)[1])
+
+
+def dispatch(root,d,apply=False):
+    """Return an expiring, action-bound comparison. Never submit or grant authority."""
+    summary,issues,results=packages(root,d)
+    check=d.get("dispatch",{})
+    scopes={p["scope"] for p in d["packages"]}
+    if not (check.get("action")=="generate" and label(check.get("authority")) and
+            label(d.get("stop")) and check.get("stop")==d["stop"] and
+            check.get("scopes")==sorted(scopes) and d.get("stage")=="generating"):
+        issues.append(dict(reason="check authorized generation scopes, stage and current stop"))
+    if not d.get("gus") or "assets" not in d:
+        issues.append(dict(reason="current GU and asset list required"))
+    if "handoff" not in d:
+        issues.append(dict(reason="confirmed handoff required"))
+    else:
+        h=d["handoff"]
+        if not all(key.startswith(h["scope"]+"/") or key==h["scope"] for key in scopes):
+            issues.append(dict(reason="outside acknowledged handoff"))
+    if issues:
+        return dict(summary,phase="BLOCKED",paid_hold=True),issues,results
+    expires=min(load(local(root,p["path"])/"readback.json")["expires"] for p in d["packages"])
+    binding=sha(dict(input=d,results=results,expires=expires,root=str(root)))
+    return dict(summary,phase="PREVIEW",binding=binding,expires=expires),[],results
 
 
 def handoff(root,d,apply=False):
@@ -97,6 +185,14 @@ def handoff(root,d,apply=False):
             issues.append(dict(reason="script confirmation required"))
     if issues and stage=="HANDOFF_READY":
         stage="REVIEW"
+    if d.get("record_status","open")!="open" or "stop" in d and d["stop"]!=h["stop"]:
+        stage="STANDBY"
+        issues.append(dict(reason="inactive project or conflicting project stop"))
+    if d["gus"]:
+        unbound=set(h["required"])-{r["id"] for g in d["gus"] for r in g["refs"]}
+        if unbound:
+            issues.append(dict(reason="unbound required assets",assets=sorted(unbound)))
+            stage="STANDBY"
     if d["holds"]:
         stage="STANDBY"
         issues.append(dict(holds=d["holds"]))
@@ -155,6 +251,14 @@ def usage(root,d,apply=False):
         require(all(isinstance(clip[k],list) and len(clip[k])==2 and
                     all(type(n) in (int,float) for n in clip[k]) for k in ("src","rec"))
                 and clip["rec"][1]>clip["rec"][0],"unknown intervals")
+        rec,src=clip["rec"],clip["src"]
+        frames=snap["sources"][mid].get("frames")
+        # Bounds are independent of speed and direction. Never assume a 1:1 edit.
+        if (not all(math.isfinite(x) for x in rec+src) or rec[0]<0 or rec[1]>snap["duration"]
+                or min(src)<0 or frames is not None and
+                (type(frames) is not int or frames<=0 or max(src)>frames or min(src)>=frames)):
+            issues.append(dict(item=iid,reason="interval outside known timeline or source bounds"))
+            continue
         rows[uid][lane].append({k:clip[k] for k in ("id","src","rec","track")})
     for uid,r in rows.items():
         if r["selected"] is not None and r["selected"]!=bool(r["used"]):

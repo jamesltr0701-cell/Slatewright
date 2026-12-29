@@ -2,7 +2,7 @@
 name: production-orchestrator
 description: Slatewright（原 Production Orchestrator）接续影视制作、核对项目进度与阻塞、按阶段调整导演参与方式、协调原片交付、独立首剪、导演亲剪后修订、正式收官、归档恢复验收与桌面清理、只读制作看板、预算与关键引用核对、建组和协调剧本、资产、Prompt、审片及剪辑交接。也用于管理桌面与 LibTV 素材的目录、命名、版本、选用和入剪记录。讨论流程或开发本 Skill 时不建组、不改真实素材。
 metadata:
-  version: "1.4.0"
+  version: "1.5.0"
 ---
 
 # Slatewright
@@ -22,7 +22,7 @@ metadata:
 
 ## 跨岗位核实
 
-按[跨岗位检查](references/daily.md#跨岗位检查)用 packages 批量核验实际文件，handoff 核实就绪和接收，usage 对照 Cutwright 快照，board 从同一批证据生成新看板。出现差异，先按专项规定处理。正式发送或付费前仍要重查最新实况。
+按[跨岗位检查](references/daily.md#跨岗位检查)用 packages 批量核验实际文件，handoff 核实就绪和接收，usage 对照 Cutwright 快照，board 从同一批证据生成新看板。出现差异，先按专项规定处理。开拍、重试和恢复前必须通过 dispatch 联检并用原回执重新核对，另查最新平台实况与授权。缺少回执、仅单包一致或只有预览时暂停新增付费。
 
 ## 新片与复盘
 
